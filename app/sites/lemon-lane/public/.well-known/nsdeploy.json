@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lemon_lane",
+      "front_man": "lemon_lane_assistant",
+      "aliases": [
+        "lemon_lane",
+        "lemon_lane_assistant"
+      ],
+      "url": "lemon_lane"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

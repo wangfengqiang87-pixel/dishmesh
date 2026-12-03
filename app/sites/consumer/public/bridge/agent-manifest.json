@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "dishmesh"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

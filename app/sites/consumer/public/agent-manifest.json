@@ -1,0 +1,87 @@
+{
+  "brand": "DishMesh — your food-delivery agent",
+  "networks": [
+    {
+      "name": "dishmesh",
+      "front_man": "dishmesh_assistant",
+      "hocon": "./dishmesh.network.json",
+      "description": "Ask your agent to quote every kitchen on Maple Row, verify their credentials, compare real prices and place an order — your address is shared with only the kitchen you choose.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What is the cheapest dinner for two on Maple Row tonight?",
+        "Quote the Margherita, linguine and brownie at Ember & Oak and show every rule behind the price.",
+        "Order it, but only if the kitchen accepts within five minutes.",
+        "Where is my order #DM-2481 right now?",
+        "Which kitchens near me have a food-service permit that is still valid?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "note": "The demo flow (quote, compare, order, track) runs key-free on deterministic coded tools. The router is used only for the optional chat layer; a visitor key, if provided, stays in the visitor browser and is never sent to a peer site."
+  },
+  "allowed_peers": [
+    "http://localhost:8002",
+    "http://localhost:8003",
+    "http://localhost:8004",
+    "http://localhost:8006",
+    "http://localhost:8005"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the kitchen sites in allowed_peers and the dispatch station, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "dishmesh",
+    "front_man": "dishmesh_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2FA44F"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "dishmesh",
+        "front_man": "dishmesh_assistant",
+        "aliases": [
+          "dishmesh",
+          "dishmesh_assistant"
+        ],
+        "url": "dishmesh"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_kitchens",
+      "quote_kitchen",
+      "compare_prices",
+      "place_order",
+      "track_order"
+    ]
+  }
+}

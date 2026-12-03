@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DishMesh Dispatch — courier matching for Maple Row</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{background:#EEF6DC}
+  .wrap{max-width:980px;margin:0 auto;padding:24px}
+  .rider-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
+  .job{margin-top:10px}
+  code{background:#EEF3E4;padding:1px 6px;border-radius:6px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="console-top">
+    <span class="wordmark">Dish<span class="mesh">Mesh</span></span>
+    <span class="badge badge-grey" style="font-size:12px;padding:5px 11px">Dispatch station</span>
+    <div class="grow"></div>
+    <span class="livepill"><i></i>Live · Maple Row</span>
+  </div>
+  <p style="margin-top:16px;line-height:1.6">Courier matching by published deterministic rules (<b>D1–D9</b>). No model decides who rides — the code does, and the score parts are shown for every assignment. When no courier can take an order, the station answers <code>NO_COURIER_AVAILABLE</code> and nothing is faked as “on its way”.</p>
+  <div id="content"><p>Loading riders…</p></div>
+</div>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+async function load() {
+  const [{ riders }, { jobs }] = await Promise.all([
+    fetch('/api/riders').then(r => r.json()),
+    fetch('/api/jobs').then(r => r.json()),
+  ]);
+  $('#content').innerHTML = `
+  <div class="panel"><h3>Matching rules (public)</h3>
+    <table>
+      <tr><th>Rule</th><th>What it does</th><th>Demo parameter</th></tr>
+      <tr><td><b>D1</b></td><td>Candidate filter: available, load &lt; max, within radius, novice limits</td><td>MAX_LOAD 3 · SERVICE_RADIUS 3 km · novice ≤ 1.5 km, no batching</td></tr>
+      <tr><td><b>D2</b></td><td>Timeout check: taking the order must not push any in-flight order past its promised ETA + slack</td><td>SLACK 10 min</td></tr>
+      <tr><td><b>D3</b></td><td>Weighted score</td><td>0.45 distance + 0.30 load + 0.15 route + 0.10 rating</td></tr>
+      <tr><td><b>D4</b></td><td>Batching: same area + heading ≤ 45° can share a trip</td><td>max 2 orders / trip</td></tr>
+      <tr><td><b>D6</b></td><td>ETA = max(segment sum, distance method) + anomaly pads, shown as a window</td><td>15 km/h · handover 3 min · slow prep +5 · rain +8 · window +10 min</td></tr>
+      <tr><td><b>D7</b></td><td>No courier → fail closed</td><td><code>NO_COURIER_AVAILABLE</code> + reasons</td></tr>
+      <tr><td><b>D8</b></td><td>Reassignment on pickup timeout / rider issue, original rider excluded</td><td>—</td></tr>
+    </table>
+  </div>
+  <h3 style="margin-top:22px">Riders on duty</h3>
+  <div class="rider-grid">
+    ${riders.map(r => `<div class="card block"><h3>${r.name} <span class="badge ${r.load >= 3 ? 'badge-grey' : 'badge-verified'}" style="float:right">${r.load >= 3 ? 'Full' : 'Available'}</span></h3>
+      <p class="small muted">${r.vehicle} · rating ${r.rating} · ${r.level}</p>
+      <p style="font-size:13.5px">Load <b>${r.load} / 3</b>${r.in_flight.length ? ` · in flight: ${r.in_flight.map(o => o.order_id).join(', ')}` : ' · no orders in flight'}</p>
+    </div>`).join('')}
+  </div>
+  <h3 style="margin-top:22px">Jobs</h3>
+  ${jobs.length ? jobs.slice().reverse().map(j => `<div class="card block job"><h3>Order #${j.order_id} — ${j.rider.name} <span class="badge badge-verified" style="float:right">${j.status}</span></h3>
+    <p class="small">Score <b>${j.assignment.score}</b> (distance ${j.assignment.parts.dist_score.toFixed(2)} · load ${j.assignment.parts.load_score.toFixed(2)} · route ${j.assignment.parts.route_score.toFixed(2)} · rating ${j.assignment.parts.rating_score.toFixed(2)}) · ETA window ${j.eta_window_min[0]}–${j.eta_window_min[1]} min (${j.eta_method})</p>
+    <p class="mono">${j.events.map(e => `${e.event} ${new Date(e.at).toLocaleTimeString()}`).join(' → ')}</p>
+    ${j.reassigned ? `<p class="small">Reassigned: ${j.reassigned.from} → ${j.reassigned.to} (${j.reassigned.reason})</p>` : ''}
+  </div>`).join('') : '<p class="muted">No jobs yet. Orders reach this station when a kitchen taps “Mark ready”.</p>'}
+  <p class="tiny muted" style="margin-top:18px">Spec files: <a href="/agent-manifest.json">agent-manifest.json</a> · <a href="/dishmesh_dispatch.network.json">dishmesh_dispatch.network.json</a> · <a href="/links.json">links.json</a></p>`;
+}
+await load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "dishmesh_dispatch",
+      "front_man": "dishmesh_dispatch_assistant",
+      "aliases": [
+        "dishmesh_dispatch",
+        "dishmesh_dispatch_assistant"
+      ],
+      "url": "dishmesh_dispatch"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

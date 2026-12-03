@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen orders — DishMesh</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="phone" id="app">
+  <div class="statusbar"><span>--:--</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div style="padding:30px 20px;text-align:center">Loading orders…</div>
+</div>
+
+<script type="module">
+const fmt = (c) => `$${(c / 100).toFixed(2)}`;
+const $ = (s) => document.querySelector(s);
+const { restaurant: r } = await fetch('/api/menu').then(x => x.json());
+document.title = `Kitchen orders — ${r.name}`;
+
+const REJECT_REASONS = ['SOLD_OUT', 'CLOSED', 'OUT_OF_RANGE', 'OVERLOADED'];
+
+async function load() {
+  const { orders } = await fetch('/api/orders').then(x => x.json());
+  render(orders);
+}
+
+function render(orders) {
+  const counts = {
+    New: orders.filter(o => o.status === 'PLACED').length,
+    Preparing: orders.filter(o => o.status === 'ACCEPTED').length,
+    'Awaiting pickup': orders.filter(o => o.status === 'READY').length,
+    Served: orders.filter(o => o.status === 'DELIVERED').length,
+  };
+  const act = (o) => {
+    if (o.status === 'PLACED') return `<div class="acceptrow">
+      <button class="btn-ghost" data-act="reject" data-id="${o.id}">Reject…</button>
+      <button class="btn" data-act="accept" data-id="${o.id}">Accept order</button></div>
+      <p class="tiny muted" style="margin-top:9px;line-height:1.55">Accepting is your commitment — the guest's agent treats your tap as the moment the order becomes final. If you can't fire the oven, reject with a reason and the order is re-quoted elsewhere, honestly.</p>`;
+    if (o.status === 'ACCEPTED') return `<div class="prep-track">
+      <div class="st done">Accepted</div><div class="st now">Preparing</div><div class="st">Ready</div><div class="st">Picked up</div></div>
+      <div class="acceptrow"><button class="btn" data-act="ready" data-id="${o.id}">Mark ready — call courier</button></div>
+      <p class="tiny muted" style="margin-top:9px;line-height:1.55">The dispatch station is called only when you tap “ready”, so the courier never waits at your counter and the food never waits for the courier.</p>`;
+    if (o.status === 'READY') return o.dispatch?.ok
+      ? `<p class="tiny" style="line-height:1.6">Courier <b>${o.dispatch.job.rider.name}</b> assigned (score ${o.dispatch.job.assignment.score}) · ETA window ${o.dispatch.job.eta_window_min[0]}–${o.dispatch.job.eta_window_min[1]} min.</p>`
+      : `<p class="tiny" style="line-height:1.6;color:#b3261e"><b>No courier available.</b> ${o.events.find(e => e.event === 'NO_COURIER')?.note || ''} <button class="btn-ghost" style="width:auto;padding:8px 14px;display:inline-flex" data-act="ready" data-id="${o.id}">Retry dispatch</button></p>`;
+    if (o.status === 'REJECTED' || o.status === 'TIMEOUT') return `<p class="tiny muted" style="line-height:1.6">${o.events[o.events.length - 1]?.note || ''}</p>`;
+    return `<p class="tiny muted" style="line-height:1.6">${o.events.map(e => `${e.event} — ${e.note}`).join('<br>')}</p>`;
+  };
+  const badge = (o) => o.status === 'PLACED' ? '<span class="badge badge-amber">New order</span>'
+    : o.status === 'ACCEPTED' ? '<span class="badge badge-promo">Preparing</span>'
+    : o.status === 'READY' ? '<span class="badge badge-promo">Awaiting pickup</span>'
+    : o.status === 'DELIVERED' ? '<span class="badge badge-verified">Delivered</span>'
+    : '<span class="badge badge-grey">' + o.status + '</span>';
+  const countdown = (o) => {
+    if (o.status !== 'PLACED') return '';
+    const left = Math.max(0, new Date(o.accept_deadline) - Date.now());
+    const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    return `<span class="countdown">Accept within ${m}:${String(s).padStart(2, '0')}</span>`;
+  };
+
+  $('#app').innerHTML = `
+  <div class="statusbar"><span>${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div class="kitchen-head">
+    <div class="avatar" style="background:linear-gradient(135deg,#5C4633,#2B1A10)">${r.name[0]}</div>
+    <div><h2>${r.name}</h2><p class="small muted">Kitchen mode · your agent is taking orders</p></div>
+    <span class="livepill" style="margin-left:auto"><i></i>Open</span>
+  </div>
+  <div class="queue-strip">
+    <div class="q"><b>${counts.New}</b><span>New</span></div>
+    <div class="q"><b>${counts.Preparing}</b><span>Preparing</span></div>
+    <div class="q"><b>${counts['Awaiting pickup']}</b><span>Awaiting pickup</span></div>
+    <div class="q"><b>${counts.Served}</b><span>Served today</span></div>
+  </div>
+  ${orders.length ? orders.slice().reverse().map(o => `<div class="card ordercard ${o.status === 'PLACED' ? 'new' : ''}">
+    <div class="ohead"><span class="oid">#${o.id}</span>${badge(o)}${countdown(o)}</div>
+    <div style="margin-top:9px">${o.items.map(i => `<div class="oitem"><span><b>${i.qty} ×</b> ${i.name}</span><span class="amt">${fmt(i.price_cents * i.qty)}</span></div>`).join('')}</div>
+    ${o.note ? `<div class="note">Note: <i>${o.note}</i><br>Guest: ${o.customer.name} · address is released to you when you accept · delivery by network courier</div>` : ''}
+    <div class="ototal"><span>Guest pays (incl. discounts &amp; delivery)</span><span>${fmt(o.quote.payable)}</span></div>
+    ${act(o)}
+  </div>`).join('') : `<div class="card block" style="margin:12px 18px"><p style="font-size:14px;line-height:1.6">No orders yet. When a guest confirms an order, it lands here — accept within 5 minutes, or it is released to the runner-up kitchen.</p></div>`}
+  <div class="tabbar">
+    <div class="on"><span class="ic">▤</span>Orders</div>
+    <div><span class="ic">☰</span>Menu</div>
+    <div><span class="ic">✦</span>Promos</div>
+    <div><span class="ic">◉</span>Kitchen</div>
+  </div>`;
+
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.id, actName = b.dataset.act;
+    if (actName === 'reject') {
+      const reason = prompt(`Reject order #${id} — pick a reason code:\n${REJECT_REASONS.join(', ')}`, 'SOLD_OUT');
+      if (!reason) return;
+      await fetch(`/api/order/${id}/reject`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason_code: reason }) });
+    } else {
+      await fetch(`/api/order/${id}/${actName}`, { method: 'POST' });
+    }
+    await load();
+  });
+}
+
+await load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

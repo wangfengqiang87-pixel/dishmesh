@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "casa_verde",
+      "front_man": "casa_verde_assistant",
+      "aliases": [
+        "casa_verde",
+        "casa_verde_assistant"
+      ],
+      "url": "casa_verde"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

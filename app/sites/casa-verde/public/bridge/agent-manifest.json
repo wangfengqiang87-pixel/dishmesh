@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "casa_verde"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

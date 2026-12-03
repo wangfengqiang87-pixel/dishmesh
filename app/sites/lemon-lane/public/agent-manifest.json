@@ -1,0 +1,79 @@
+{
+  "brand": "Lemon Lane — a DishMesh kitchen",
+  "networks": [
+    {
+      "name": "lemon_lane",
+      "front_man": "lemon_lane_assistant",
+      "hocon": "./lemon_lane.network.json",
+      "description": "Ask about Lemon Lane's menu, prices and promotions, and place a delivery order. Prices are decided by the kitchen's own published rules (R1–R18).",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What is on the menu at Lemon Lane today?",
+        "How much would my basket cost, with every discount shown?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "note": "The demo flow (quote, compare, order, track) runs key-free on deterministic coded tools. The router is used only for the optional chat layer; a visitor key, if provided, stays in the visitor browser and is never sent to a peer site."
+  },
+  "allowed_peers": [
+    "http://localhost:8005"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the dispatch station (to request a courier when an order is ready), after the kitchen confirms, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lemon_lane",
+    "front_man": "lemon_lane_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2FA44F"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lemon_lane",
+        "front_man": "lemon_lane_assistant",
+        "aliases": [
+          "lemon_lane",
+          "lemon_lane_assistant"
+        ],
+        "url": "lemon_lane"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_menu",
+      "quote",
+      "place_order",
+      "order_status"
+    ]
+  }
+}

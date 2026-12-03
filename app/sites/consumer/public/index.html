@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DishMesh — Discover</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .consent-overlay{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
+  .consent-card{background:#fff;border-radius:16px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .consent-card h3{margin:0 0 10px;font-size:17px}
+  .consent-card p{font-size:13.5px;line-height:1.55;color:#333}
+  .consent-row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  .inspector{max-width:430px;margin:14px auto;padding:0 16px 30px;font-size:12.5px}
+  .inspector summary{cursor:pointer;font-weight:700;color:var(--ink-2)}
+  #agent-log{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin-top:8px}
+  .alog{line-height:1.5;padding:2px 0;border-bottom:1px dashed #eee}
+  .alog.ok{color:#1d7a37}.alog.bad{color:#b3261e;font-weight:700}
+  .quote-strip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+  .quote-strip h4{margin:0 0 6px;font-size:14px}
+  .quote-strip .qr{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+  .quote-strip .qr b{color:var(--price)}
+  .sortrow span{cursor:pointer}
+  .restcard{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar"><span>12:02</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+
+  <div class="topbar">
+    <div class="loc">Deliver to<br><b>Maple Row ▾</b></div>
+    <div class="grow"></div>
+    <div class="avatar">J</div>
+  </div>
+
+  <div class="brandrow"><span class="wordmark">Dish<span class="mesh">Mesh</span></span></div>
+  <p class="brandtag">Every kitchen, discoverable. Your agent does the legwork.</p>
+
+  <div class="agentstrip">
+    <span class="pulse"></span>
+    <p><b>Your agent is on duty.</b> It quotes every kitchen, verifies their credentials before you order, and never shares your address until you confirm.</p>
+  </div>
+
+  <div class="searchbar"><span>⌕</span><span>Search kitchens or dishes…</span></div>
+
+  <div class="chips">
+    <span class="chip on">All</span><span class="chip">Pizza</span><span class="chip">Tea</span><span class="chip">Mexican</span><span class="chip">Bowls</span><span class="chip">Dessert</span>
+  </div>
+
+  <div class="sortrow" id="sortrow"><span class="on" data-sort="rating">Top rated</span><span data-sort="fastest">Fastest</span><span data-sort="fee">Lowest fee</span><span data-sort="nearest">Nearest</span><span data-sort="value">Best value</span></div>
+
+  <div id="compare"></div>
+  <div id="cards"></div>
+  <div id="hidden"></div>
+
+  <div class="tabbar">
+    <div class="on"><span class="ic">⌂</span>Discover</div>
+    <div><span class="ic">▤</span>Orders</div>
+    <div><span class="ic">▣</span>Wallet</div>
+    <div><span class="ic">◉</span>Profile</div>
+  </div>
+</div>
+
+<script type="module">
+import { fmt, $, agentLog, askConsent, verifyKitchen, quoteKitchen, mountInspector } from './js/agent.js';
+mountInspector();
+agentLog('Agent on duty. Discovering kitchens on Maple Row…');
+
+const { kitchens } = await fetch('/api/directory').then(r => r.json());
+const verified = [];
+const hidden = [];
+const quotes = {};
+
+for (const k of kitchens) {
+  // Consent once per origin per session (spec §3.2: approval before contacting a third-party origin).
+  const consentKey = `dishmesh-consent-${k.id}`;
+  if (!sessionStorage.getItem(consentKey)) {
+    const ok = await askConsent({ origin: k.origin, purpose: `Load ${k.name}'s menu, prices and signed credentials to show it on Discover.`, preview: `GET ${k.origin}/agent-manifest.json; GET ${k.origin}/agentfacts.json` });
+    if (!ok) { agentLog(`Visitor declined contact with ${k.name}. Skipping it.`, 'bad'); hidden.push({ k, reason: 'Visitor declined contact with this kitchen.' }); continue; }
+    sessionStorage.setItem(consentKey, '1');
+  }
+  try {
+    const { verdict } = await verifyKitchen(k);
+    if (!verdict.ok) { hidden.push({ k, reason: verdict.failed_reason }); continue; }
+    // Sample basket: the kitchen's first two available mains — quoted cross-origin, priced by its own rules.
+    const menu = await fetch(`${k.origin}/api/menu`).then(r => r.json());
+    const mains = menu.restaurant.menu.filter(m => m.available).slice(0, 2);
+    const items = mains.map(m => ({ id: m.id, qty: 1 }));
+    const q = await quoteKitchen(k, items, { is_first_order: k.id !== 'ember-oak' });
+    quotes[k.id] = { quote: q, sample: mains.map(m => m.name).join(' + ') };
+    agentLog(`${k.name}: sample basket (${quotes[k.id].sample}) quotes at ${fmt(q.payable)} — rules ${q.applied.join(', ')}.`);
+    verified.push({ ...k, menu: menu.restaurant });
+  } catch (e) {
+    agentLog(`${k.name}: could not be reached (${e.message}).`, 'bad');
+    hidden.push({ k, reason: `Unreachable: ${e.message}` });
+  }
+}
+
+let sort = 'rating';
+function etaMin(k) { const m = k.eta_text.match(/(\d+)/); return m ? +m[1] : 99; }
+function render() {
+  const list = [...verified];
+  if (sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+  if (sort === 'fastest') list.sort((a, b) => etaMin(a) - etaMin(b));
+  if (sort === 'fee') list.sort((a, b) => a.delivery_fee_cents - b.delivery_fee_cents);
+  if (sort === 'nearest') list.sort((a, b) => a.distance_km - b.distance_km);
+  if (sort === 'value') list.sort((a, b) => quotes[a.id].quote.payable - quotes[b.id].quote.payable);
+  $('#cards').innerHTML = list.map(k => {
+    const q = quotes[k.id];
+    const photo = { 'ember-oak': 'card-italian.jpg', 'lemon-lane': 'card-tea.jpg', 'casa-verde': 'card-mexican.jpg' }[k.id];
+    const tiers = k.menu.tiers.map(t => `<span class="tag-promo">Spend $${(t.threshold_cents/100).toFixed(0)} −$${(t.discount_cents/100).toFixed(0)}</span>`).join('');
+    return `<div class="restcard" data-id="${k.id}">
+      <img class="photo" src="assets/${photo}" alt="${k.name}">
+      <div class="body">
+        <h3>${k.name} <span class="badge badge-verified"><svg class="shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11C7.5 20.3 4 16 4 11V5l8-3z" fill="#2FA44F"/><path d="M8.5 12l2.4 2.4L15.5 9.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified</span></h3>
+        <div class="restmeta"><span class="stars">★ <b>${k.rating}</b></span><span class="sep">·</span><span>${k.monthly_orders.toLocaleString()} orders / mo</span><span class="sep">·</span><span>${k.cuisine}</span></div>
+        <p class="fee-line">${k.distance_km} km · ${k.eta_text} · ${fmt(k.delivery_fee_cents)} delivery · Min. order ${fmt(k.min_order_cents)}</p>
+        <div class="promos">${tiers}</div>
+        <p class="small" style="margin-top:8px">Sample for two: ${q.sample} — <b>${fmt(q.quote.payable)}</b> after ${q.quote.applied.join(', ') || 'no discounts'}</p>
+      </div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.restcard').forEach(el => el.onclick = () => location.href = `restaurant.html?id=${el.dataset.id}`);
+  $('#hidden').innerHTML = hidden.map(({ k, reason }) => `<div class="hiddencard">
+    <h4>◌ 1 kitchen hidden by your agent</h4>
+    <p><b>${k.name}</b> — ${reason} It can't be shown or ordered from until the kitchen renews and re-signs.</p>
+  </div>`).join('');
+  const best = [...verified].sort((a, b) => quotes[a.id].quote.payable - quotes[b.id].quote.payable)[0];
+  $('#compare').innerHTML = verified.length ? `<div class="quote-strip">
+    <h4>Agent comparison — same idea, every kitchen's own price</h4>
+    ${[...verified].sort((a, b) => quotes[a.id].quote.payable - quotes[b.id].quote.payable).map(k => `<div class="qr"><span>${k.name} · ${quotes[k.id].sample}</span><b>${fmt(quotes[k.id].quote.payable)}</b></div>`).join('')}
+    <p class="tiny muted" style="margin:6px 0 0">Best value: <b>${best.name}</b> at ${fmt(quotes[best.id].quote.payable)}. Each price was computed by that kitchen's own published rules (R1–R18), not by the model.</p>
+  </div>` : '';
+}
+document.querySelectorAll('#sortrow span').forEach(el => el.onclick = () => {
+  document.querySelectorAll('#sortrow span').forEach(x => x.classList.remove('on'));
+  el.classList.add('on'); sort = el.dataset.sort; agentLog(`Sorted by ${el.textContent}.`); render();
+});
+render();
+agentLog(`Discover done: ${verified.length} verified kitchens, ${hidden.length} hidden.`);
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order — DishMesh</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .consent-overlay{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
+  .consent-card{background:#fff;border-radius:16px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .consent-card h3{margin:0 0 10px;font-size:17px}
+  .consent-card p{font-size:13.5px;line-height:1.55;color:#333}
+  .consent-row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  .inspector{margin:14px 18px 30px;font-size:12.5px}
+  .inspector summary{cursor:pointer;font-weight:700;color:var(--ink-2)}
+  #agent-log{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin-top:8px}
+  .alog{line-height:1.5;padding:2px 0;border-bottom:1px dashed #eee}
+  .alog.ok{color:#1d7a37}.alog.bad{color:#b3261e;font-weight:700}
+</style>
+</head>
+<body>
+<div class="phone" id="app">
+  <div class="statusbar"><span>--:--</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div style="padding:30px 20px;text-align:center">Loading your order…</div>
+</div>
+
+<script type="module">
+import { fmt, $, agentLog, verifyKitchen, mountInspector } from './js/agent.js';
+
+const params = new URLSearchParams(location.search);
+const orderId = params.get('order');
+const kitchenId = params.get('kitchen') || 'ember-oak';
+const { kitchens } = await fetch('/api/directory').then(r => r.json());
+const kitchen = kitchens.find(k => k.id === kitchenId);
+const DISPATCH = 'http://localhost:8005';
+document.title = `Order ${orderId} — DishMesh`;
+
+const STEPS = [
+  { key: 'PLACED', title: 'Order placed', desc: 'You confirmed. Address shared with this kitchen only.' },
+  { key: 'ACCEPTED', title: 'Kitchen accepted', desc: 'The kitchen committed to your order — this is when it became final.' },
+  { key: 'READY', title: 'Fresh out of the oven', desc: 'Dispatch was called only now, so your courier never waits at the counter.' },
+  { key: 'PICKED_UP', title: 'Picked up', desc: 'The courier collected the sealed bag. Kitchen marked it handed over.' },
+  { key: 'DELIVERING', title: 'On the way', desc: 'Riding towards you.' },
+  { key: 'DELIVERED', title: 'Delivered', desc: 'Confirmed by the courier station.' },
+];
+const ORDER_OF = ['PLACED', 'ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERING', 'DELIVERED'];
+
+let lastFacts = null;
+async function load() {
+  const [orderRes, jobRes] = await Promise.all([
+    fetch(`${kitchen.origin}/api/order/${orderId}`).then(r => r.json()).catch(() => ({ ok: false })),
+    fetch(`${DISPATCH}/api/job/${orderId}`).then(r => r.json()).catch(() => ({ ok: false })),
+  ]);
+  if (!orderRes.ok) { $('#app').innerHTML = `<p style="padding:30px">Order ${orderId} not found at ${kitchen.name}.</p>`; return; }
+  const order = orderRes.order;
+  const job = jobRes.ok ? jobRes.job : null;
+  lastFacts = await verifyKitchen(kitchen);
+  render(order, job, lastFacts);
+}
+
+function render(order, job, facts) {
+  const events = Object.fromEntries(order.events.map(e => [e.event, e]));
+  const currentIdx = ORDER_OF.indexOf(order.status);
+  const failed = ['REJECTED', 'TIMEOUT', 'CANCELLED_BY_MERCHANT'].includes(order.status);
+  const eta = job ? job.eta_window_min : null;
+  const rider = job?.rider;
+  const placedAt = new Date(order.placed_at);
+  const etaText = eta ? (() => {
+    const a = new Date(placedAt.getTime() + eta[0] * 60000);
+    const b = new Date(placedAt.getTime() + eta[1] * 60000);
+    return `${a.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – ${b.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  })() : kitchen.eta_text;
+  const heroTitle = failed ? (order.status === 'REJECTED' ? 'Kitchen declined' : order.status === 'TIMEOUT' ? 'No answer in 5 minutes' : 'Order cancelled by the kitchen')
+    : order.status === 'DELIVERED' ? 'Delivered — enjoy!' : order.status === 'DELIVERING' || order.status === 'PICKED_UP' ? 'On its way to you' : order.status === 'READY' ? 'Ready — courier on the way' : order.status === 'ACCEPTED' ? 'Kitchen is cooking' : 'Order placed';
+
+  $('#app').innerHTML = `
+  <div class="statusbar"><span>${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div class="pagehead">
+    <div class="backbtn" id="back">‹</div>
+    <div>
+      <h2>Order ${order.id}</h2>
+      <p class="small muted">${kitchen.name} · ${order.items.length} items · ${fmt(order.quote.payable)}</p>
+    </div>
+  </div>
+
+  <div class="status-hero">
+    <div class="k">Live status · from the dispatch station</div>
+    <h2>${heroTitle}</h2>
+    <p class="eta">Arriving <b>${etaText}</b> · quoted as a window, the honest way — updated only when the courier station confirms a new event.</p>
+  </div>
+
+  ${failed ? `<div class="card block" style="margin-top:12px"><h3>What happened — honestly</h3>
+    <p style="font-size:13.5px;line-height:1.6">${events[order.status]?.note || ''}</p>
+    <button class="btn" id="requote" style="margin-top:10px">Re-quote the runner-up kitchen</button>
+    <p class="tiny muted" style="margin-top:8px">Your agent never silently retries a failed order. A new quote means a new price and a new confirmation from you.</p>
+  </div>` : ''}
+
+  <div class="card timeline">
+    ${STEPS.map((s, i) => {
+      const ev = events[s.key];
+      const done = !!ev;
+      const now = !failed && currentIdx === i;
+      return `<div class="tl-item ${done ? 'done' : now ? 'now' : 'todo'}"><span class="dot">${done ? '✓' : ''}</span><div><div class="tt">${s.title}</div><div class="td">${done ? ev.note : (now ? s.desc : 'Waiting for confirmation — we don’t guess this step.')}</div></div><span class="ts">${done ? new Date(ev.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</span></div>`;
+    }).join('')}
+  </div>
+
+  ${rider ? `<div class="card ridercard" style="display:block">
+    <div class="row" style="gap:13px">
+      <img src="assets/rider.jpg" alt="${rider.name}, your courier" style="width:58px;height:58px;border-radius:50%;object-fit:cover">
+      <div>
+        <h4>${rider.name} · ${rider.vehicle} courier</h4>
+        <p>Rating ${rider.rating} · heading your way</p>
+      </div>
+      <span class="badge badge-verified" style="margin-left:auto">ID checked</span>
+    </div>
+    <div class="dispatch-note"><b>Why ${rider.name.split(' ')[0]}?</b> The dispatch station scored every available rider in the open: score ${job.assignment.score} (distance ${job.assignment.parts.dist_score.toFixed(2)} · load ${job.assignment.parts.load_score.toFixed(2)} · route ${job.assignment.parts.route_score.toFixed(2)} · rating ${job.assignment.parts.rating_score.toFixed(2)}). Rules and weights are public — <a href="http://localhost:8005/" target="_blank">see the match</a>.</div>
+  </div>` : (order.status === 'READY' ? `<div class="card block" style="margin-top:12px"><h3>No courier yet</h3><p style="font-size:13.5px;line-height:1.6">${order.events.find(e => e.event === 'NO_COURIER')?.note || 'Waiting for the dispatch station to confirm a courier.'}</p></div>` : '')}
+
+  <div class="card trustcard">
+    <div class="row">
+      <svg class="shield" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11C7.5 20.3 4 16 4 11V5l8-3z" fill="#2FA44F"/><path d="M8.5 12l2.4 2.4L15.5 9.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b style="font-size:14.5px">${kitchen.name} — identity verified for this order</b>
+    </div>
+    <p>Signed AgentFacts re-checked just now: ${facts.verdict.checks.map(c => `${c.name} ${c.ok ? '✓' : '✗'}`).join(' · ')}. If any fact had failed, your agent would have refused the order before you paid.</p>
+  </div>
+
+  <div class="actions2">
+    <button class="btn-ghost" id="msg">Message kitchen</button>
+    <button class="btn" id="details">Order details</button>
+  </div>`;
+  $('#back').onclick = () => location.href = 'index.html';
+  $('#msg').onclick = () => alert('Messaging is a demo stub — the kitchen answers in the app in the full product.');
+  $('#details').onclick = () => alert(order.events.map(e => `${e.event} — ${e.note}`).join('\n'));
+  const rq = $('#requote');
+  if (rq) rq.onclick = () => location.href = 'index.html';
+  mountInspector();
+}
+
+agentLog(`Tracking order ${orderId} at ${kitchen.name}. Polling the kitchen and the dispatch station for confirmed events only.`);
+await load();
+const timer = setInterval(async () => {
+  const orderRes = await fetch(`${kitchen.origin}/api/order/${orderId}`).then(r => r.json()).catch(() => null);
+  if (orderRes?.ok) {
+    const jobRes = await fetch(`${DISPATCH}/api/job/${orderId}`).then(r => r.json()).catch(() => ({ ok: false }));
+    render(orderRes.order, jobRes.ok ? jobRes.job : null, lastFacts);
+    if (['DELIVERED', 'REJECTED', 'TIMEOUT', 'CANCELLED_BY_MERCHANT'].includes(orderRes.order.status)) {
+      clearInterval(timer);
+      agentLog(`Order ${orderId} reached a terminal state: ${orderRes.order.status}.`, 'ok');
+    }
+  }
+}, 5000);
+</script>
+</body>
+</html>

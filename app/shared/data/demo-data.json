@@ -1,0 +1,773 @@
+{
+  "restaurants": [
+    {
+      "address": "22 Maple Row, Brookfield",
+      "allowance": {
+        "amount_cents": 200,
+        "threshold_cents": 5000
+      },
+      "announcement": "Oven's hot until 22:00 \u2014 everything is baked to order. Ask my agent anything about today's menu.",
+      "avg_prep_minutes": 15,
+      "coupons": [
+        {
+          "amount_cents": 500,
+          "id": "EMBER5",
+          "label": "EMBER5 \u2014 $5 off $45+",
+          "threshold_basis": "base_promo",
+          "threshold_cents": 4500,
+          "valid_until": "2026-12-31T23:59:59Z"
+        }
+      ],
+      "cuisine": "Wood-fired Italian",
+      "delivery_fee_cents": 390,
+      "delivery_radius_km": 3.0,
+      "delivery_relief": {
+        "amount_cents": 390,
+        "threshold_cents": 3000
+      },
+      "delivery_satisfaction": 98,
+      "distance_km": 0.6,
+      "eta_text": "25\u201335 min",
+      "facts": {
+        "attestations": [
+          {
+            "type": "open_kitchen_live",
+            "url": "http://localhost:8002/kitchen-live"
+          },
+          {
+            "detail": "Food-safety liability insured",
+            "type": "food_safety_insurance"
+          },
+          {
+            "streak_days": 26,
+            "type": "daily_safety_check"
+          }
+        ],
+        "capabilities": {
+          "avg_prep_minutes": 15,
+          "delivery_radius_km": 3.0,
+          "min_order_cents": 1200,
+          "open_hours": "11:00 \u2013 22:00, Tue \u2013 Sun"
+        },
+        "credentials": [
+          {
+            "id": "BL-2024-08813",
+            "issuer": "City of Brookfield",
+            "type": "business_license",
+            "valid_until": "2027-12-31T23:59:59Z"
+          },
+          {
+            "id": "FP-7719",
+            "issuer": "County Health Dept.",
+            "permitted_categories": [
+              "hot_food",
+              "baked_goods",
+              "self_made_drinks",
+              "cold_dishes"
+            ],
+            "type": "food_service_permit",
+            "valid_until": "2027-03-31T23:59:59Z"
+          }
+        ],
+        "operator": {
+          "address": "22 Maple Row, Brookfield",
+          "legal_name": "Ember & Oak LLC"
+        },
+        "reputation": {
+          "delivery_satisfaction": 98,
+          "monthly_orders": 2340,
+          "overall": 4.9,
+          "packaging": 4.8,
+          "review_count": 1876,
+          "scoring_method": "overall = mean of taste/packaging/delivery over the last 30 days",
+          "taste": 4.9,
+          "window_days": 30
+        },
+        "valid_until": "2027-03-31T23:59:59Z"
+      },
+      "gift": {
+        "item_id": "gift-lemonade",
+        "label": "Free sparkling lemonade",
+        "threshold_cents": 5000
+      },
+      "id": "ember-oak",
+      "menu": [
+        {
+          "available": true,
+          "category": "Wood-fired",
+          "desc": "San Marzano tomato, fior di latte, basil from the roof garden.",
+          "id": "margherita",
+          "monthly_sold": 860,
+          "name": "Margherita Classica",
+          "packing_cents": 50,
+          "price_cents": 1400
+        },
+        {
+          "available": true,
+          "category": "Wood-fired",
+          "desc": "18-month prosciutto, shaved parmesan, lemon oil. The house signature.",
+          "id": "prosciutto-rocket",
+          "monthly_sold": 640,
+          "name": "Prosciutto & Rocket",
+          "packing_cents": 50,
+          "price_cents": 1800
+        },
+        {
+          "available": true,
+          "category": "Wood-fired",
+          "desc": "Garlic prawns, wilted spinach, a whisper of chili oil.",
+          "id": "linguine",
+          "monthly_sold": 512,
+          "name": "Prawn & Spinach Linguine",
+          "packing_cents": 50,
+          "price_cents": 1700
+        },
+        {
+          "available": true,
+          "category": "To finish",
+          "desc": "Charred seasonal vegetables, grains, whipped ricotta, herb oil.",
+          "id": "garden-bowl",
+          "monthly_sold": 298,
+          "name": "Roasted Garden Bowl",
+          "packing_cents": 50,
+          "price_cents": 1100
+        },
+        {
+          "available": true,
+          "category": "To finish",
+          "desc": "70% single-origin, sea salt, fresh raspberries. Baked at 17:00 daily.",
+          "id": "brownie",
+          "monthly_sold": 433,
+          "name": "Dark Chocolate Brownie",
+          "packing_cents": 50,
+          "price_cents": 800
+        }
+      ],
+      "min_order_cents": 1200,
+      "monthly_orders": 2340,
+      "name": "Ember & Oak",
+      "new_guest_credit_cents": 300,
+      "open_hours": "11:00 \u2013 22:00, Tue \u2013 Sun",
+      "packaging": 4.8,
+      "port": 8002,
+      "pos": {
+        "x": 0.6,
+        "y": 0.1
+      },
+      "rating": 4.9,
+      "review_count": 1876,
+      "taste": 4.9,
+      "tiers": [
+        {
+          "discount_cents": 300,
+          "threshold_cents": 2500
+        },
+        {
+          "discount_cents": 700,
+          "threshold_cents": 4000
+        },
+        {
+          "discount_cents": 1400,
+          "threshold_cents": 6000
+        }
+      ]
+    },
+    {
+      "address": "8 Maple Row, Brookfield",
+      "allowance": null,
+      "announcement": "Hand-beaten lemon tea, brewed to order. Second cup half price, every day.",
+      "avg_prep_minutes": 8,
+      "coupons": [],
+      "cuisine": "Lemon Tea \u00b7 Fruit Tea \u00b7 Milk Tea",
+      "delivery_fee_cents": 120,
+      "delivery_radius_km": 3.0,
+      "delivery_relief": {
+        "amount_cents": 120,
+        "threshold_cents": 1500
+      },
+      "delivery_satisfaction": 99,
+      "distance_km": 0.7,
+      "eta_text": "15\u201325 min",
+      "facts": {
+        "attestations": [
+          {
+            "type": "open_kitchen_live",
+            "url": "http://localhost:8003/kitchen-live"
+          },
+          {
+            "streak_days": 41,
+            "type": "daily_safety_check"
+          }
+        ],
+        "capabilities": {
+          "avg_prep_minutes": 8,
+          "delivery_radius_km": 3.0,
+          "min_order_cents": 600,
+          "open_hours": "10:00 \u2013 22:00, daily"
+        },
+        "credentials": [
+          {
+            "id": "BL-2025-01147",
+            "issuer": "City of Brookfield",
+            "type": "business_license",
+            "valid_until": "2027-06-30T23:59:59Z"
+          },
+          {
+            "id": "FP-8830",
+            "issuer": "County Health Dept.",
+            "permitted_categories": [
+              "self_made_drinks",
+              "cold_dishes"
+            ],
+            "type": "food_service_permit",
+            "valid_until": "2027-06-30T23:59:59Z"
+          }
+        ],
+        "operator": {
+          "address": "8 Maple Row, Brookfield",
+          "legal_name": "Lemon Lane LLC"
+        },
+        "reputation": {
+          "delivery_satisfaction": 99,
+          "monthly_orders": 5480,
+          "overall": 4.9,
+          "packaging": 4.9,
+          "review_count": 4210,
+          "scoring_method": "overall = mean of taste/packaging/delivery over the last 30 days",
+          "taste": 4.9,
+          "window_days": 30
+        },
+        "valid_until": "2027-06-30T23:59:59Z"
+      },
+      "gift": null,
+      "id": "lemon-lane",
+      "menu": [
+        {
+          "available": true,
+          "category": "Tea",
+          "desc": "Hand-beaten lemons, green tea, cane sugar. Shaken, not stirred.",
+          "id": "lemon-tea",
+          "monthly_sold": 2140,
+          "name": "Signature Lemon Tea",
+          "packing_cents": 30,
+          "price_cents": 600
+        },
+        {
+          "available": true,
+          "category": "Tea",
+          "desc": "Second cup half price (R2 discount item). Same tea, half the price.",
+          "id": "lemon-tea-2nd",
+          "monthly_sold": 980,
+          "name": "Second Cup \u2014 Lemon Tea",
+          "packing_cents": 30,
+          "price_cents": 300
+        },
+        {
+          "available": true,
+          "category": "Tea",
+          "desc": "Passion fruit, orange, jasmine tea, crystal boba.",
+          "id": "fruit-tea",
+          "monthly_sold": 1320,
+          "name": "Passion Fruit Tea",
+          "packing_cents": 30,
+          "price_cents": 650
+        },
+        {
+          "available": true,
+          "category": "Tea",
+          "desc": "Slow-stirred brown sugar, fresh milk, tapioca pearls.",
+          "id": "milk-tea",
+          "monthly_sold": 1150,
+          "name": "Brown Sugar Milk Tea",
+          "packing_cents": 30,
+          "price_cents": 550
+        },
+        {
+          "available": true,
+          "category": "Tea",
+          "desc": "Real taro, steamed and mashed in-house every morning.",
+          "id": "taro-milk",
+          "member_price_cents": 500,
+          "monthly_sold": 760,
+          "name": "Taro Milk Tea",
+          "packing_cents": 30,
+          "price_cents": 600
+        }
+      ],
+      "min_order_cents": 600,
+      "monthly_orders": 5480,
+      "name": "Lemon Lane",
+      "new_guest_credit_cents": 200,
+      "open_hours": "10:00 \u2013 22:00, daily",
+      "packaging": 4.9,
+      "port": 8003,
+      "pos": {
+        "x": 0.7,
+        "y": -0.2
+      },
+      "rating": 4.9,
+      "review_count": 4210,
+      "taste": 4.9,
+      "tiers": [
+        {
+          "discount_cents": 200,
+          "threshold_cents": 1200
+        }
+      ]
+    },
+    {
+      "address": "31 Maple Row, Brookfield",
+      "allowance": null,
+      "announcement": "Tortillas pressed to order. Salsa bar is self-serve when you pick up.",
+      "avg_prep_minutes": 12,
+      "coupons": [
+        {
+          "amount_cents": 400,
+          "id": "VERDE5",
+          "label": "VERDE5 \u2014 $4 off $30+",
+          "threshold_basis": "base_promo",
+          "threshold_cents": 3000,
+          "valid_until": "2026-12-31T23:59:59Z"
+        }
+      ],
+      "cuisine": "Mexican",
+      "delivery_fee_cents": 190,
+      "delivery_radius_km": 3.0,
+      "delivery_relief": {
+        "amount_cents": 190,
+        "threshold_cents": 2500
+      },
+      "delivery_satisfaction": 96,
+      "distance_km": 0.9,
+      "eta_text": "20\u201330 min",
+      "facts": {
+        "attestations": [
+          {
+            "type": "open_kitchen_live",
+            "url": "http://localhost:8004/kitchen-live"
+          },
+          {
+            "detail": "Food-safety liability insured",
+            "type": "food_safety_insurance"
+          },
+          {
+            "streak_days": 12,
+            "type": "daily_safety_check"
+          }
+        ],
+        "capabilities": {
+          "avg_prep_minutes": 12,
+          "delivery_radius_km": 3.0,
+          "min_order_cents": 1000,
+          "open_hours": "11:00 \u2013 21:30, daily"
+        },
+        "credentials": [
+          {
+            "id": "BL-2024-05231",
+            "issuer": "City of Brookfield",
+            "type": "business_license",
+            "valid_until": "2027-09-30T23:59:59Z"
+          },
+          {
+            "id": "FP-7902",
+            "issuer": "County Health Dept.",
+            "permitted_categories": [
+              "hot_food",
+              "cold_dishes",
+              "self_made_drinks"
+            ],
+            "type": "food_service_permit",
+            "valid_until": "2027-09-30T23:59:59Z"
+          }
+        ],
+        "operator": {
+          "address": "31 Maple Row, Brookfield",
+          "legal_name": "Casa Verde LLC"
+        },
+        "reputation": {
+          "delivery_satisfaction": 96,
+          "monthly_orders": 3120,
+          "overall": 4.7,
+          "packaging": 4.6,
+          "review_count": 2403,
+          "scoring_method": "overall = mean of taste/packaging/delivery over the last 30 days",
+          "taste": 4.8,
+          "window_days": 30
+        },
+        "valid_until": "2027-09-30T23:59:59Z"
+      },
+      "gift": {
+        "item_id": "gift-churros",
+        "label": "Free churros",
+        "threshold_cents": 4000
+      },
+      "id": "casa-verde",
+      "menu": [
+        {
+          "available": true,
+          "category": "Mains",
+          "desc": "Marinated pork, pineapple, onion, cilantro. Three per order.",
+          "id": "tacos-pastor",
+          "monthly_sold": 1420,
+          "name": "Tacos al Pastor",
+          "packing_cents": 50,
+          "price_cents": 1200
+        },
+        {
+          "available": true,
+          "category": "Mains",
+          "desc": "Grilled chicken, rice, beans, pico de gallo, lime crema.",
+          "id": "burrito",
+          "monthly_sold": 980,
+          "name": "Baja Burrito",
+          "packing_cents": 50,
+          "price_cents": 1350
+        },
+        {
+          "available": true,
+          "category": "Mains",
+          "desc": "Roasted mushrooms, Oaxaca cheese, epazote. Vegetarian.",
+          "discount_price_cents": 900,
+          "id": "quesadilla",
+          "monthly_sold": 640,
+          "name": "Mushroom Quesadilla",
+          "packing_cents": 50,
+          "price_cents": 1100
+        },
+        {
+          "available": true,
+          "category": "Sides",
+          "desc": "Hass avocados smashed to order, serrano, lime.",
+          "id": "guacamole",
+          "monthly_sold": 720,
+          "name": "Guacamole & Chips",
+          "packing_cents": 30,
+          "price_cents": 800
+        },
+        {
+          "available": true,
+          "category": "Dessert",
+          "desc": "Cinnamon sugar, dark chocolate dip.",
+          "id": "churros",
+          "monthly_sold": 540,
+          "name": "Churros & Chocolate",
+          "packing_cents": 30,
+          "price_cents": 600
+        }
+      ],
+      "min_order_cents": 1000,
+      "monthly_orders": 3120,
+      "name": "Casa Verde",
+      "new_guest_credit_cents": 300,
+      "open_hours": "11:00 \u2013 21:30, daily",
+      "packaging": 4.6,
+      "port": 8004,
+      "pos": {
+        "x": 0.9,
+        "y": 0.3
+      },
+      "rating": 4.7,
+      "review_count": 2403,
+      "taste": 4.8,
+      "tiers": [
+        {
+          "discount_cents": 200,
+          "threshold_cents": 2000
+        },
+        {
+          "discount_cents": 500,
+          "threshold_cents": 3500
+        }
+      ]
+    },
+    {
+      "address": "5 Maple Row, Brookfield",
+      "allowance": null,
+      "announcement": "Hand-folded dumplings, made every morning.",
+      "avg_prep_minutes": 10,
+      "coupons": [],
+      "cuisine": "Dumplings \u00b7 Noodles",
+      "delivery_fee_cents": 150,
+      "delivery_radius_km": 3.0,
+      "delivery_relief": {
+        "amount_cents": 150,
+        "threshold_cents": 2500
+      },
+      "delivery_satisfaction": 95,
+      "distance_km": 0.4,
+      "eta_text": "20\u201330 min",
+      "facts": {
+        "attestations": [
+          {
+            "streak_days": 3,
+            "type": "daily_safety_check"
+          }
+        ],
+        "capabilities": {
+          "avg_prep_minutes": 10,
+          "delivery_radius_km": 3.0,
+          "min_order_cents": 800,
+          "open_hours": "11:00 \u2013 21:00, daily"
+        },
+        "credentials": [
+          {
+            "id": "BL-2023-07710",
+            "issuer": "City of Brookfield",
+            "type": "business_license",
+            "valid_until": "2027-02-28T23:59:59Z"
+          },
+          {
+            "id": "FP-6104",
+            "issuer": "County Health Dept.",
+            "permitted_categories": [
+              "hot_food"
+            ],
+            "type": "food_service_permit",
+            "valid_until": "2026-11-12T23:59:59Z"
+          }
+        ],
+        "operator": {
+          "address": "5 Maple Row, Brookfield",
+          "legal_name": "Luna Dumpling House LLC"
+        },
+        "reputation": {
+          "delivery_satisfaction": 95,
+          "monthly_orders": 1980,
+          "overall": 4.6,
+          "packaging": 4.5,
+          "review_count": 1502,
+          "scoring_method": "overall = mean of taste/packaging/delivery over the last 30 days",
+          "taste": 4.7,
+          "window_days": 30
+        },
+        "valid_until": "2026-11-12T23:59:59Z"
+      },
+      "gift": null,
+      "id": "luna-dumpling",
+      "menu": [
+        {
+          "available": true,
+          "category": "Dumplings",
+          "desc": "Twelve pieces, hand-folded.",
+          "id": "pork-dumpling",
+          "monthly_sold": 1100,
+          "name": "Pork & Chive Dumplings",
+          "packing_cents": 40,
+          "price_cents": 900
+        }
+      ],
+      "min_order_cents": 800,
+      "monthly_orders": 1980,
+      "name": "Luna Dumpling House",
+      "new_guest_credit_cents": 200,
+      "open_hours": "11:00 \u2013 21:00, daily",
+      "packaging": 4.5,
+      "port": 8006,
+      "pos": {
+        "x": 0.4,
+        "y": -0.3
+      },
+      "rating": 4.6,
+      "review_count": 1502,
+      "taste": 4.7,
+      "tiers": [
+        {
+          "discount_cents": 200,
+          "threshold_cents": 2000
+        }
+      ]
+    }
+  ],
+  "riders": [
+    {
+      "id": "ana",
+      "in_flight": [
+        {
+          "customerPos": {
+            "x": -0.3,
+            "y": -0.5
+          },
+          "order_id": "DM-2479",
+          "promised_eta_min": 25,
+          "remaining_min": 12
+        }
+      ],
+      "level": "regular",
+      "load": 2,
+      "name": "Ana K.",
+      "pos": {
+        "x": 0.9,
+        "y": 0.3
+      },
+      "rating": 4.96,
+      "status": "available",
+      "vehicle": "bike"
+    },
+    {
+      "id": "ben",
+      "in_flight": [
+        {
+          "customerPos": {
+            "x": 1.2,
+            "y": 1.1
+          },
+          "order_id": "DM-2477",
+          "promised_eta_min": 20,
+          "remaining_min": 9
+        },
+        {
+          "customerPos": {
+            "x": 0.2,
+            "y": 1.4
+          },
+          "order_id": "DM-2478",
+          "promised_eta_min": 22,
+          "remaining_min": 14
+        },
+        {
+          "customerPos": {
+            "x": -0.6,
+            "y": 0.9
+          },
+          "order_id": "DM-2480",
+          "promised_eta_min": 28,
+          "remaining_min": 18
+        }
+      ],
+      "level": "regular",
+      "load": 3,
+      "name": "Ben R.",
+      "pos": {
+        "x": 0.5,
+        "y": 0.8
+      },
+      "rating": 4.88,
+      "status": "available",
+      "vehicle": "bike"
+    },
+    {
+      "id": "cara",
+      "in_flight": [],
+      "level": "novice",
+      "load": 0,
+      "name": "Cara M.",
+      "pos": {
+        "x": 2.8,
+        "y": 0.5
+      },
+      "rating": 4.92,
+      "status": "available",
+      "vehicle": "scooter"
+    },
+    {
+      "id": "dan",
+      "in_flight": [
+        {
+          "customerPos": {
+            "x": 2.9,
+            "y": 1.2
+          },
+          "order_id": "DM-2476",
+          "promised_eta_min": 24,
+          "remaining_min": 10
+        }
+      ],
+      "level": "regular",
+      "load": 1,
+      "name": "Dan P.",
+      "pos": {
+        "x": 2.5,
+        "y": 2.0
+      },
+      "rating": 4.75,
+      "status": "available",
+      "vehicle": "bike"
+    },
+    {
+      "id": "eli",
+      "in_flight": [],
+      "level": "regular",
+      "load": 0,
+      "name": "Eli S.",
+      "pos": {
+        "x": 2.2,
+        "y": 0.9
+      },
+      "rating": 4.9,
+      "status": "available",
+      "vehicle": "bike"
+    }
+  ],
+  "wallet": {
+    "customer_pos": {
+      "x": 0,
+      "y": 0
+    },
+    "platform_coupons": [
+      {
+        "amount_cents": 600,
+        "id": "MESH10",
+        "label": "MESH10 \u2014 $6 off $40+",
+        "rule": "R6",
+        "threshold_basis": "base",
+        "threshold_cents": 4000,
+        "valid_until": "2026-12-31T23:59:59Z"
+      },
+      {
+        "id": "WELCOME20",
+        "label": "WELCOME20 \u2014 20% off first order",
+        "mutually_exclusive_with": [
+          "R3",
+          "MESH10"
+        ],
+        "note": "First-order 20%: cannot combine with the spend-&-save tiers (R3) or with MESH10 (R7).",
+        "percent": 20,
+        "percent_basis": "goods_after_tier",
+        "rule": "R6",
+        "threshold_basis": "base",
+        "threshold_cents": 0,
+        "valid_until": "2026-12-31T23:59:59Z"
+      },
+      {
+        "amount_cents": 500,
+        "id": "MEMBER5",
+        "label": "Member $5 coupon",
+        "mutually_exclusive_with": [
+          "MESH10"
+        ],
+        "note": "Membership coupon (R8). Mutually exclusive with the large platform coupon MESH10.",
+        "rule": "R8",
+        "threshold_basis": "base",
+        "threshold_cents": 0,
+        "valid_until": "2026-12-31T23:59:59Z"
+      },
+      {
+        "amount_cents": 500,
+        "id": "GOD5",
+        "inflate": {
+          "lemon-lane": 800
+        },
+        "label": "Lucky $5 coupon (inflates by kitchen)",
+        "note": "R9 inflation: worth $5 anywhere, $8 at Lemon Lane.",
+        "rule": "R9",
+        "threshold_basis": "base",
+        "threshold_cents": 1200,
+        "valid_until": "2026-12-31T23:59:59Z"
+      },
+      {
+        "amount_cents": 1000,
+        "id": "OLD10",
+        "label": "Expired $10 coupon",
+        "rule": "R6",
+        "threshold_basis": "base",
+        "threshold_cents": 3000,
+        "valid_until": "2026-11-30T23:59:59Z"
+      }
+    ],
+    "user": {
+      "address": "14 Maple Row, Apt 5",
+      "name": "J. M.",
+      "phone": "+1 555-014-2281"
+    }
+  }
+}

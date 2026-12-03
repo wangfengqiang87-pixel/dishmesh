@@ -1,0 +1,62 @@
+{
+  "facts": {
+    "attestations": [
+      {
+        "streak_days": 3,
+        "type": "daily_safety_check"
+      }
+    ],
+    "capabilities": {
+      "avg_prep_minutes": 10,
+      "delivery_radius_km": 3,
+      "min_order_cents": 800,
+      "open_hours": "11:00 – 21:00, daily"
+    },
+    "credentials": [
+      {
+        "id": "BL-2023-07710",
+        "issuer": "City of Brookfield",
+        "type": "business_license",
+        "valid_until": "2027-02-28T23:59:59Z"
+      },
+      {
+        "id": "FP-6104",
+        "issuer": "County Health Dept.",
+        "permitted_categories": [
+          "hot_food"
+        ],
+        "type": "food_service_permit",
+        "valid_until": "2026-11-12T23:59:59Z"
+      }
+    ],
+    "operator": {
+      "address": "5 Maple Row, Brookfield",
+      "legal_name": "Luna Dumpling House LLC"
+    },
+    "reputation": {
+      "delivery_satisfaction": 95,
+      "monthly_orders": 1980,
+      "overall": 4.6,
+      "packaging": 4.5,
+      "review_count": 1502,
+      "scoring_method": "overall = mean of taste/packaging/delivery over the last 30 days",
+      "taste": 4.7,
+      "window_days": 30
+    },
+    "valid_until": "2026-11-12T23:59:59Z",
+    "key_id": "LUNA-DUMPLING-2026-04",
+    "public_key_jwk": {
+      "key_ops": [
+        "verify"
+      ],
+      "ext": true,
+      "alg": "Ed25519",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "hQiIxoA6oB05JlWk02FA3FoCStN_Bxj9yVsYIVDCIHc"
+    }
+  },
+  "signature": "dJL6Psa+wDwgzhw7hxnXStyaLr0zRLq2zEM0iVbBwB9q8AmCEiNLpOirXq3KIkCqYEoFrb1IO40xSuybo/jzDA==",
+  "signed_at": "2026-12-03T11:06:50.662Z",
+  "note": "Demo-only Ed25519 signature. Not a real business credential."
+}

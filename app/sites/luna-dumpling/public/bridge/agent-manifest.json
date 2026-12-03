@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "luna_dumpling"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

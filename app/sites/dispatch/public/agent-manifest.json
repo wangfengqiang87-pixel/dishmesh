@@ -1,0 +1,77 @@
+{
+  "brand": "DishMesh Dispatch — courier matching for Maple Row",
+  "networks": [
+    {
+      "name": "dishmesh_dispatch",
+      "front_man": "dishmesh_dispatch_assistant",
+      "hocon": "./dishmesh_dispatch.network.json",
+      "description": "Matches delivery orders to couriers by published deterministic rules (D1–D9): filter, timeout check, weighted score, ETA windows. No courier available means a visible refusal, never a fake assignment.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which courier would take an order from Ember & Oak right now, and why?",
+        "What happens when no courier is available?",
+        "Where is the courier for order #DM-2481?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "note": "The demo flow (quote, compare, order, track) runs key-free on deterministic coded tools. The router is used only for the optional chat layer; a visitor key, if provided, stays in the visitor browser and is never sent to a peer site."
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The dispatch station calls no peer site. Kitchens call it; it answers with an assignment or a visible refusal."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "dishmesh_dispatch",
+    "front_man": "dishmesh_dispatch_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2FA44F"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "dishmesh_dispatch",
+        "front_man": "dishmesh_dispatch_assistant",
+        "aliases": [
+          "dishmesh_dispatch",
+          "dishmesh_dispatch_assistant"
+        ],
+        "url": "dishmesh_dispatch"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "request_courier",
+      "courier_status",
+      "report_issue"
+    ]
+  }
+}

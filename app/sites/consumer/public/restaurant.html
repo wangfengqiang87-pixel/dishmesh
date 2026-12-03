@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="title">DishMesh</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .consent-overlay{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
+  .consent-card{background:#fff;border-radius:16px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .consent-card h3{margin:0 0 10px;font-size:17px}
+  .consent-card p{font-size:13.5px;line-height:1.55;color:#333}
+  .consent-row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  .inspector{margin:14px 18px 30px;font-size:12.5px}
+  .inspector summary{cursor:pointer;font-weight:700;color:var(--ink-2)}
+  #agent-log{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin-top:8px}
+  .alog{line-height:1.5;padding:2px 0;border-bottom:1px dashed #eee}
+  .alog.ok{color:#1d7a37}.alog.bad{color:#b3261e;font-weight:700}
+  .factline{font-size:12.5px;line-height:1.6}
+  .factline .pass{color:#1d7a37;font-weight:700}.factline .fail{color:#b3261e;font-weight:700}
+</style>
+</head>
+<body>
+<div class="phone" id="app">
+  <div class="statusbar"><span>12:02</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div style="padding:30px 20px;text-align:center" id="loading">Loading the kitchen…</div>
+</div>
+
+<script type="module">
+import { fmt, $, agentLog, verifyKitchen, quoteKitchen, readCart, writeCart, setQty, cartQty, mountInspector } from './js/agent.js';
+
+const params = new URLSearchParams(location.search);
+const id = params.get('id') || 'ember-oak';
+const { kitchens } = await fetch('/api/directory').then(r => r.json());
+const kitchen = kitchens.find(k => k.id === id);
+if (!kitchen) { document.body.innerHTML = '<p style="padding:30px">Unknown kitchen.</p>'; throw new Error('unknown kitchen'); }
+document.title = `${kitchen.name} — DishMesh`;
+
+const menu = await fetch(`${kitchen.origin}/api/menu`).then(r => r.json()).then(d => d.restaurant);
+const { verdict } = await verifyKitchen(kitchen);
+let cart = readCart(id);
+const isFirst = id !== 'ember-oak'; // demo user J. M. is a returning guest at Ember & Oak only
+
+const photo = { 'ember-oak': ['hero-italian.jpg', 'card-italian.jpg'], 'lemon-lane': ['card-tea.jpg', 'card-tea.jpg'], 'casa-verde': ['card-mexican.jpg', 'card-mexican.jpg'] }[id] || ['card-italian.jpg', 'card-italian.jpg'];
+const dishPhoto = { margherita: 'dish-margherita.jpg', 'prosciutto-rocket': 'card-italian.jpg', linguine: 'dish-linguine.jpg', 'garden-bowl': 'dish-bowl.jpg', brownie: 'dish-brownie.jpg' };
+
+function cats() {
+  const order = [];
+  for (const m of menu.menu) if (!order.includes(m.category)) order.push(m.category);
+  return order;
+}
+
+async function render() {
+  const items = cart.map(c => ({ id: c.id, qty: c.qty }));
+  let quote = null;
+  if (items.length) {
+    try { quote = await quoteKitchen(kitchen, items, { is_first_order: isFirst }); }
+    catch (e) { agentLog(`Quote failed: ${e.message}`, 'bad'); }
+  }
+  const goods = items.reduce((s, { id: i, qty }) => s + menu.menu.find(m => m.id === i).price_cents * qty, 0);
+  const tier = [...menu.tiers].filter(t => goods >= t.threshold_cents).sort((a, b) => b.discount_cents - a.discount_cents)[0];
+  const nextTier = [...menu.tiers].filter(t => goods < t.threshold_cents).sort((a, b) => a.threshold_cents - b.threshold_cents)[0];
+  const facts = verdict.checks.map(c => `<div class="factline"><span class="${c.ok ? 'pass' : 'fail'}">${c.ok ? '✓' : '✗'}</span> ${c.name} — ${c.detail}</div>`).join('');
+
+  $('#app').innerHTML = `
+  <div class="hero">
+    <img src="assets/${photo[0]}" alt="${kitchen.name}">
+    <div class="scrim"></div>
+    <div class="backbtn" id="back">‹</div>
+  </div>
+  <div class="card merchant-head">
+    <h1>${kitchen.name} <span class="badge badge-verified"><svg class="shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11C7.5 20.3 4 16 4 11V5l8-3z" fill="#2FA44F"/><path d="M8.5 12l2.4 2.4L15.5 9.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>AgentFacts verified</span></h1>
+    <div class="restmeta"><span class="stars">★ <b>${kitchen.rating}</b></span><span class="sep">·</span><span>${kitchen.monthly_orders.toLocaleString()} orders / mo</span><span class="sep">·</span><span>${kitchen.distance_km} km</span><span class="sep">·</span><span>${kitchen.eta_text}</span><span class="sep">·</span><span>${fmt(kitchen.delivery_fee_cents)} delivery</span></div>
+    <div class="subscores">
+      <div><div class="n">${menu.taste}</div><div class="l">Taste</div></div>
+      <div><div class="n">${menu.packaging}</div><div class="l">Packaging</div></div>
+      <div><div class="n">${menu.delivery_satisfaction}%</div><div class="l">Delivery happy</div></div>
+      <div><div class="n">${menu.avg_prep_minutes}<span style="font-size:12px"> min</span></div><div class="l">Avg. prep</div></div>
+    </div>
+    <div class="announce">“${menu.announcement}”</div>
+    <div style="margin-top:10px">${facts}</div>
+  </div>
+
+  <div class="pagetabs">
+    <span class="on">Order</span><span>Reviews</span><span>Kitchen</span>
+    <span class="factstab"><svg class="shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11C7.5 20.3 4 16 4 11V5l8-3z" fill="#2FA44F"/><path d="M8.5 12l2.4 2.4L15.5 9.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Permit valid → ${new Date(menu.facts_summary.credentials.find(c => c.type === 'food_service_permit').valid_until).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
+  </div>
+
+  <div class="card tierbox">
+    <div class="thead"><b>Spend &amp; save — priced by the kitchen's own rules</b><span class="badge badge-amber">Auto-applied</span></div>
+    <div class="tierbar"><i style="width:${tier ? Math.min(100, goods / (menu.tiers[menu.tiers.length - 1].threshold_cents) * 100) : Math.min(100, goods / (menu.tiers[0]?.threshold_cents || 1) * 100)}%"></i></div>
+    <div class="tiersteps">${menu.tiers.map(t => `<span class="${goods >= t.threshold_cents ? 'hit' : (nextTier === t ? 'next' : '')}">${goods >= t.threshold_cents ? '✓ ' : ''}$${(t.threshold_cents/100).toFixed(0)} · −$${(t.discount_cents/100).toFixed(0)}</span>`).join('')}</div>
+  </div>
+
+  <div class="screen-flush" style="padding-bottom:150px">
+    ${cats().map(cat => `<div class="menu-cat">${cat}</div>` + menu.menu.filter(m => m.category === cat).map(m => `
+    <div class="dish">
+      <img src="assets/${dishPhoto[m.id] || photo[1]}" alt="${m.name}">
+      <div class="grow">
+        <h4>${m.name}</h4>
+        <p class="desc">${m.desc}</p>
+        <p class="sold">${m.monthly_sold} sold this month${m.discount_price_cents ? ` · <b style="color:var(--price)">discounted</b>` : ''}${!m.available ? ' · <b>sold out</b>' : ''}</p>
+        <div class="price">${fmt(m.discount_price_cents ?? m.price_cents)}${m.discount_price_cents ? `<s>${fmt(m.price_cents)}</s>` : ''}</div>
+      </div>
+      <div class="stepper" data-id="${m.id}">
+        ${cartQty(cart, m.id) > 0 ? `<button class="minus" data-act="minus">−</button><span class="qty">${cartQty(cart, m.id)}</span>` : ''}
+        <button class="plus" data-act="plus" ${m.available ? '' : 'disabled'}>+</button>
+      </div>
+    </div>`).join('')).join('')}
+  </div>
+
+  ${items.length ? `<div class="cartbar">
+    <div class="hint">${quote?.topup_hint ? `Add ${fmt(quote.topup_hint.gap_cents)} more to save $${(quote.topup_hint.next_tier.discount_cents/100).toFixed(2)} instead of $${((tier?.discount_cents || 0)/100).toFixed(2)} — ${quote.topup_hint.suggested_items[0] ? `the ${quote.topup_hint.suggested_items[0].name.toLowerCase()} does it.` : ''}` : 'Your basket, priced by the kitchen’s own rules.'}</div>
+    <div class="bar">
+      <span class="count">${items.reduce((s, i) => s + i.qty, 0)} items</span>
+      <span class="total">${fmt(quote ? quote.payable : goods)}</span>${tier ? `<span class="was">${fmt(goods)}</span>` : ''}
+      <span class="go" id="review">Review order</span>
+    </div>
+  </div>` : ''}`;
+
+  $('#back').onclick = () => location.href = 'index.html';
+  document.querySelectorAll('.stepper button').forEach(b => b.onclick = async () => {
+    const sid = b.closest('.stepper').dataset.id;
+    cart = setQty(cart, sid, cartQty(cart, sid) + (b.dataset.act === 'plus' ? 1 : -1));
+    writeCart(id, cart);
+    agentLog(`Cart: ${cart.map(c => `${c.qty}× ${c.id}`).join(', ') || 'empty'}.`);
+    await render();
+  });
+  const rv = $('#review');
+  if (rv) rv.onclick = () => location.href = `checkout.html?id=${id}`;
+  mountInspector();
+}
+agentLog(`Opened ${kitchen.name}. Verifying its AgentFacts before showing prices…`);
+await render();
+agentLog(`${kitchen.name} verified: ${verdict.checks.filter(c => c.ok).length}/${verdict.checks.length} checks passed. Menu and prices are live from ${kitchen.origin}.`);
+</script>
+</body>
+</html>

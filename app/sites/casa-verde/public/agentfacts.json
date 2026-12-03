@@ -1,0 +1,72 @@
+{
+  "facts": {
+    "attestations": [
+      {
+        "type": "open_kitchen_live",
+        "url": "http://localhost:8004/kitchen-live"
+      },
+      {
+        "detail": "Food-safety liability insured",
+        "type": "food_safety_insurance"
+      },
+      {
+        "streak_days": 12,
+        "type": "daily_safety_check"
+      }
+    ],
+    "capabilities": {
+      "avg_prep_minutes": 12,
+      "delivery_radius_km": 3,
+      "min_order_cents": 1000,
+      "open_hours": "11:00 – 21:30, daily"
+    },
+    "credentials": [
+      {
+        "id": "BL-2024-05231",
+        "issuer": "City of Brookfield",
+        "type": "business_license",
+        "valid_until": "2027-09-30T23:59:59Z"
+      },
+      {
+        "id": "FP-7902",
+        "issuer": "County Health Dept.",
+        "permitted_categories": [
+          "hot_food",
+          "cold_dishes",
+          "self_made_drinks"
+        ],
+        "type": "food_service_permit",
+        "valid_until": "2027-09-30T23:59:59Z"
+      }
+    ],
+    "operator": {
+      "address": "31 Maple Row, Brookfield",
+      "legal_name": "Casa Verde LLC"
+    },
+    "reputation": {
+      "delivery_satisfaction": 96,
+      "monthly_orders": 3120,
+      "overall": 4.7,
+      "packaging": 4.6,
+      "review_count": 2403,
+      "scoring_method": "overall = mean of taste/packaging/delivery over the last 30 days",
+      "taste": 4.8,
+      "window_days": 30
+    },
+    "valid_until": "2027-09-30T23:59:59Z",
+    "key_id": "CASA-VERDE-2026-04",
+    "public_key_jwk": {
+      "key_ops": [
+        "verify"
+      ],
+      "ext": true,
+      "alg": "Ed25519",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "9_Q9aOGWlGDoQ_h57L3z1Wf-jc23vflKzXglWKVHosw"
+    }
+  },
+  "signature": "P2PnIUtKWIrBah+h+WqJKpiqiVfLMn07rJRU3+rhOG1+Hbtv4awnTQn6UKOCZGLUJPbXS5/uCgKpqsB+ItPEBA==",
+  "signed_at": "2026-12-03T11:06:50.661Z",
+  "note": "Demo-only Ed25519 signature. Not a real business credential."
+}

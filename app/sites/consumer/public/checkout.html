@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review order — DishMesh</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .consent-overlay{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
+  .consent-card{background:#fff;border-radius:16px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .consent-card h3{margin:0 0 10px;font-size:17px}
+  .consent-card p{font-size:13.5px;line-height:1.55;color:#333}
+  .consent-row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  .inspector{margin:14px 18px 30px;font-size:12.5px}
+  .inspector summary{cursor:pointer;font-weight:700;color:var(--ink-2)}
+  #agent-log{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin-top:8px}
+  .alog{line-height:1.5;padding:2px 0;border-bottom:1px dashed #eee}
+  .alog.ok{color:#1d7a37}.alog.bad{color:#b3261e;font-weight:700}
+  .reason{font-size:12px;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="phone" id="app">
+  <div class="statusbar"><span>12:02</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div style="padding:30px 20px;text-align:center">Pricing your order…</div>
+</div>
+
+<script type="module">
+import { fmt, $, agentLog, askConsent, quoteKitchen, readCart, writeCart, mountInspector } from './js/agent.js';
+
+const params = new URLSearchParams(location.search);
+const id = params.get('id') || 'ember-oak';
+const { kitchens } = await fetch('/api/directory').then(r => r.json());
+const kitchen = kitchens.find(k => k.id === id);
+const { wallet } = await fetch('/api/wallet').then(r => r.json());
+const cart = readCart(id);
+if (!cart.length) { location.href = `restaurant.html?id=${id}`; throw new Error('empty cart'); }
+const isFirst = id !== 'ember-oak';
+const menu = await fetch(`${kitchen.origin}/api/menu`).then(r => r.json()).then(d => d.restaurant);
+const quote = await quoteKitchen(kitchen, cart, { is_first_order: isFirst });
+agentLog(`Quote for ${kitchen.name}: payable ${fmt(quote.payable)} (rules ${quote.applied.join(', ')}). Rejected: ${quote.rejected.map(r => `${r.coupon_id} ${r.reason}`).join('; ') || 'none'}.`);
+
+const dishPhoto = { margherita: 'dish-margherita.jpg', 'prosciutto-rocket': 'card-italian.jpg', linguine: 'dish-linguine.jpg', 'garden-bowl': 'dish-bowl.jpg', brownie: 'dish-brownie.jpg' };
+const photo = { 'ember-oak': 'card-italian.jpg', 'lemon-lane': 'card-tea.jpg', 'casa-verde': 'card-mexican.jpg' }[id];
+
+const reasonText = {
+  BELOW_THRESHOLD: (r) => {
+    const c = couponMeta[r.coupon_id];
+    if (!c || c.threshold_cents == null) return `Below its threshold.`;
+    const basis = c.threshold_basis === 'goods' ? quote.goods : quote.base_promo;
+    const gap = c.threshold_cents - basis;
+    return gap > 0 ? `Your items + packing come to ${fmt(basis)} — ${fmt(gap)} below its threshold.` : `Below its threshold.`;
+  },
+  EXPIRED: () => `Expired.`,
+  MERCHANT_NOT_PARTICIPATING: () => `This kitchen does not take this coupon.`,
+  MUTUALLY_EXCLUSIVE: (r) => r.costs_more_cents != null ? `Can't combine with the chosen discounts. Using it instead would cost you ${fmt(r.costs_more_cents)} more, so the engine set it aside.` : `Can't combine with the chosen discounts.`,
+  NOT_BEST_COMBO: () => `A better combination was found.`,
+  EXCLUDED_ITEMS: () => `Your basket contains items this coupon doesn't cover.`,
+  CHANNEL_MISMATCH: () => `Not valid for delivery.`,
+};
+const couponMeta = {};
+for (const c of [...menu.coupons, ...wallet.platform_coupons]) couponMeta[c.id] = c;
+const appliedIds = new Set([quote.chosen.merchant_coupon, quote.chosen.platform_coupon].filter(Boolean));
+
+$('#app').innerHTML = `
+  <div class="statusbar"><span>12:02</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div class="pagehead">
+    <div class="backbtn" id="back">‹</div>
+    <div>
+      <h2>Review your order</h2>
+      <p class="small muted">${kitchen.name} · priced by the open price engine</p>
+    </div>
+  </div>
+
+  <div class="card block addr">
+    <h3>Deliver to</h3>
+    <p><b>${wallet.user.address}</b> <span class="muted small">· arrive in about ${kitchen.eta_text}</span></p>
+    <div class="privacy-note">
+      <svg class="shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.3-8 11C7.5 20.3 4 16 4 11V5l8-3z" fill="#2FA44F"/><path d="M8.5 12l2.4 2.4L15.5 9.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>Minimum disclosure:</b> your exact address and phone go only to ${kitchen.name}, and only after you confirm. The kitchens you compared prices with never saw them.</span>
+    </div>
+  </div>
+
+  <div class="card block">
+    <h3>Your items</h3>
+    ${cart.map(({ id: i, qty }) => { const m = menu.menu.find(x => x.id === i); return `
+    <div class="lineitem"><img src="assets/${dishPhoto[i] || photo}" alt=""><div><div class="nm">${m.name}</div><div class="qty">× ${qty}</div></div><span class="amt">${fmt(m.price_cents * qty)}</span></div>`; }).join('')}
+    ${quote.gift ? `<div class="note" style="font-size:12.5px;background:var(--surface-warm);border:1px dashed var(--line);border-radius:9px;padding:8px 10px;color:var(--ink-2);margin-top:9px">🎁 Gift added (R16): <b>${quote.gift.label}</b> — free with this basket, and it doesn't count toward any threshold.</div>` : ''}
+    <div class="note" style="font-size:12.5px;background:var(--surface-warm);border:1px dashed var(--line);border-radius:9px;padding:8px 10px;color:var(--ink-2);margin-top:9px">Note for the kitchen: <i>less chili oil, extra basil · no cutlery, please (eco)</i></div>
+  </div>
+
+  <div class="card block">
+    <h3>Price breakdown — every line has a rule</h3>
+    <div class="receipt">
+      ${quote.lines.map(l => `<div class="r ${l.cents < 0 ? 'save' : ''} ${l.label === 'Delivery fee' ? 'fee' : ''}"><span>${l.label}${l.rule ? `<span class="why">${l.rule}${l.rule === 'R3' ? ' · top tier reached' : l.rule === 'R6' ? ' · best combo' : l.rule === 'R10' ? ' · capped at fee' : ''}</span>` : ''}</span><span>${l.cents < 0 ? '−' : ''}${fmt(Math.abs(l.cents))}</span></div>`).join('')}
+      <div class="r total"><span>Total <span class="savedpill" style="margin-left:7px">You saved ${fmt(quote.saved_cents)}</span></span><span class="big">${fmt(quote.payable)}</span></div>
+    </div>
+    ${quote.topup_hint ? `<p class="tiny muted" style="margin-top:8px">Add ${fmt(quote.topup_hint.gap_cents)} more and the next tier saves $${(quote.topup_hint.next_tier.discount_cents/100).toFixed(2)} — ${quote.topup_hint.suggested_items.map(s => s.name).join(', ') || 'any small side'} would do it.</p>` : ''}
+    ${quote.split_suggestion ? `<p class="tiny" style="margin-top:8px">💡 Agent suggestion (R18, never auto-applied): ${quote.split_suggestion.note}</p>` : ''}
+  </div>
+
+  <div class="card block">
+    <h3>Coupons — decided by the engine, not by luck</h3>
+    ${[...menu.coupons, ...wallet.platform_coupons].map(c => {
+      const rej = quote.rejected.find(r => r.coupon_id === c.id);
+      const on = appliedIds.has(c.id);
+      const face = c.percent ? `−${c.percent}%` : `−${fmt(c.amount_cents)}`;
+      return `<div class="coupon">
+      <div class="face ${on ? '' : 'off'}">${face}</div>
+      <div class="grow">
+        <h5>${c.id} <span class="badge ${on ? 'badge-verified' : 'badge-grey'}">${on ? 'Applied · auto' : 'Not applied'}</span></h5>
+        <p>${c.label}${on ? ` The engine tested every legal combination and kept this one — it gives the lowest total. <span class="code">R13</span>` : ` ${reasonText[rej?.reason || 'NOT_BEST_COMBO']?.(rej) || ''} <span class="code">${rej?.reason || ''}</span>`}</p>
+      </div>
+    </div>`; }).join('')}
+  </div>
+
+  <div class="checkout-cta">
+    <button class="btn" id="confirm">Confirm order · ${fmt(quote.payable)}</button>
+    <p class="fineprint">Confirming is a signed action. Nothing is final until ${kitchen.name} accepts — if they decline or don't answer in 5 minutes, your agent tells you why and re-quotes the runner-up. No silent retries.</p>
+  </div>`;
+
+$('#back').onclick = () => location.href = `restaurant.html?id=${id}`;
+$('#confirm').onclick = async () => {
+  const ok = await askConsent({
+    origin: kitchen.origin,
+    purpose: `Place order ${cart.map(c => `${c.qty}× ${menu.menu.find(m => m.id === c.id).name}`).join(', ')} at ${kitchen.name} for ${fmt(quote.payable)}. Your address and phone go to this kitchen only.`,
+    preview: `POST ${kitchen.origin}/api/place_order — ${cart.length} items, ${fmt(quote.payable)}, deliver to ${wallet.user.address}`,
+  });
+  if (!ok) { agentLog('Visitor declined to place the order. Nothing was sent.', 'bad'); return; }
+  agentLog(`Placing order at ${kitchen.name} for ${fmt(quote.payable)}…`);
+  const res = await fetch(`${kitchen.origin}/api/place_order`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items: cart, quote, customer: wallet.user, note: 'less chili oil, extra basil · no cutlery, please (eco)', wallet, is_first_order_at_merchant: isFirst, is_member: false }),
+  }).then(r => r.json());
+  if (!res.ok) { agentLog(`Order refused: ${res.error}`, 'bad'); alert(`Order refused: ${res.error}`); return; }
+  agentLog(`Order ${res.order.id} placed. Status: PLACED — waiting for the kitchen to accept.`, 'ok');
+  writeCart(id, []);
+  location.href = `tracking.html?order=${res.order.id}&kitchen=${id}`;
+};
+mountInspector();
+</script>
+</body>
+</html>

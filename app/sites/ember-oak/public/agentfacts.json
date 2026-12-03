@@ -1,0 +1,73 @@
+{
+  "facts": {
+    "attestations": [
+      {
+        "type": "open_kitchen_live",
+        "url": "http://localhost:8002/kitchen-live"
+      },
+      {
+        "detail": "Food-safety liability insured",
+        "type": "food_safety_insurance"
+      },
+      {
+        "streak_days": 26,
+        "type": "daily_safety_check"
+      }
+    ],
+    "capabilities": {
+      "avg_prep_minutes": 15,
+      "delivery_radius_km": 3,
+      "min_order_cents": 1200,
+      "open_hours": "11:00 – 22:00, Tue – Sun"
+    },
+    "credentials": [
+      {
+        "id": "BL-2024-08813",
+        "issuer": "City of Brookfield",
+        "type": "business_license",
+        "valid_until": "2027-12-31T23:59:59Z"
+      },
+      {
+        "id": "FP-7719",
+        "issuer": "County Health Dept.",
+        "permitted_categories": [
+          "hot_food",
+          "baked_goods",
+          "self_made_drinks",
+          "cold_dishes"
+        ],
+        "type": "food_service_permit",
+        "valid_until": "2027-03-31T23:59:59Z"
+      }
+    ],
+    "operator": {
+      "address": "22 Maple Row, Brookfield",
+      "legal_name": "Ember & Oak LLC"
+    },
+    "reputation": {
+      "delivery_satisfaction": 98,
+      "monthly_orders": 2340,
+      "overall": 4.9,
+      "packaging": 4.8,
+      "review_count": 1876,
+      "scoring_method": "overall = mean of taste/packaging/delivery over the last 30 days",
+      "taste": 4.9,
+      "window_days": 30
+    },
+    "valid_until": "2027-03-31T23:59:59Z",
+    "key_id": "EMBER-OAK-2026-04",
+    "public_key_jwk": {
+      "key_ops": [
+        "verify"
+      ],
+      "ext": true,
+      "alg": "Ed25519",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "dVcoTLEWTcPfvZM8iG_K3Wu6n4y2rLduTZ0lhEupAJ8"
+    }
+  },
+  "signature": "8ZdP209vN3gcfEwuDDk7f631Ibuccjd2YbgtjCf5qp6WxAHGAaj5Q6hT5QK6g6hjc452xep1lGpaBMND0J/PBQ==",
+  "signed_at": "2026-12-03T11:06:50.657Z",
+  "note": "Demo-only Ed25519 signature. Not a real business credential."
+}

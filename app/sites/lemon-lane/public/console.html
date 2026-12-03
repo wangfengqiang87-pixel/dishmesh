@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing console · DishMesh for Kitchens</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body style="background:#EEF6DC">
+<div class="console" id="app">
+  <div class="console-top">
+    <span class="wordmark">Dish<span class="mesh">Mesh</span></span>
+    <span class="badge badge-grey" style="font-size:12px;padding:5px 11px">for Kitchens</span>
+    <div class="grow"></div>
+    <span class="livepill"><i></i><span id="live">Loading…</span></span>
+  </div>
+  <p style="padding:20px">Loading your kitchen…</p>
+</div>
+
+<script type="module">
+const fmt = (c) => `$${(c / 100).toFixed(2)}`;
+const { restaurant: r } = await fetch('/api/menu').then(x => x.json());
+const facts = await fetch('/agentfacts.json').then(x => x.json()).then(d => d.facts);
+const photo = { 'ember-oak': 'scene-restaurant.jpg', 'lemon-lane': 'card-tea.jpg', 'casa-verde': 'card-mexican.jpg' }[r.id] || 'scene-restaurant.jpg';
+const dishPhoto = { margherita: 'dish-margherita.jpg', 'prosciutto-rocket': 'card-italian.jpg', linguine: 'dish-linguine.jpg', 'garden-bowl': 'dish-bowl.jpg', brownie: 'dish-brownie.jpg' };
+document.title = `${r.name} — Publishing console · DishMesh for Kitchens`;
+document.getElementById('live').textContent = `Published · your agent site is live at ${location.host}`;
+
+const cred = (t) => facts.credentials.find(c => c.type === t);
+const rep = facts.reputation;
+
+document.getElementById('app').innerHTML = `
+  <div class="console-top">
+    <span class="wordmark">Dish<span class="mesh">Mesh</span></span>
+    <span class="badge badge-grey" style="font-size:12px;padding:5px 11px">for Kitchens</span>
+    <div class="grow"></div>
+    <span class="livepill"><i></i>Published · your agent site is live at ${location.host}</span>
+  </div>
+
+  <div class="console-grid">
+    <div>
+      <div class="console-photo">
+        <img src="assets/${photo}" alt="Service at ${r.name}">
+        <div class="cap">${r.name} · ${r.address} · ${r.cuisine} · Open today ${r.open_hours}</div>
+      </div>
+
+      <div class="panel">
+        <h3>Menu — what your agent can sell</h3>
+        <p class="sub">Every edit republishes your network definition instantly. Sold-out items are removed from quotes, not just greyed out.</p>
+        <table>
+          <tr><th></th><th>Dish</th><th>Price</th><th>Sold / mo</th><th>Status</th></tr>
+          ${r.menu.map(m => `<tr><td><img class="thumb" src="assets/${dishPhoto[m.id] || photo}" alt=""></td><td><b>${m.name}</b>${m.discount_price_cents ? ` <span class="pill pill-info">Discounted</span>` : ''}</td><td>${fmt(m.discount_price_cents ?? m.price_cents)}</td><td>${m.monthly_sold}</td><td>${m.available ? '<span class="pill pill-ok">Available</span>' : '<span class="pill pill-out">Sold out</span>'}</td></tr>`).join('')}
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>Promotions — published as rules, executed by any agent</h3>
+        <p class="sub">These aren't page banners. Visiting agents run this exact rule set to price your food, so the quote a customer sees is the price you declared.</p>
+        <table>
+          <tr><th>Rule</th><th>Declaration</th><th>Combines with</th><th>State</th></tr>
+          <tr><td><b>R3 · Spend &amp; save tiers</b></td><td>${r.tiers.map(t => `$${(t.threshold_cents/100).toFixed(0)} → −$${(t.discount_cents/100).toFixed(2)}`).join(' · ')} (top tier only)</td><td>Coupons, new-guest</td><td><span class="pill pill-ok">Live</span></td></tr>
+          ${r.coupons.map(c => `<tr><td><b>R4 · Kitchen coupon</b></td><td>${c.id} — ${c.label}</td><td>Tiers</td><td><span class="pill pill-ok">Live</span></td></tr>`).join('')}
+          <tr><td><b>R5 · New-guest credit</b></td><td>−${fmt(r.new_guest_credit_cents)} on a guest's first order</td><td>Tiers, coupons</td><td><span class="pill pill-ok">Live</span></td></tr>
+          <tr><td><b>R10 · Delivery relief</b></td><td>Free delivery when the basket ≥ ${fmt(r.delivery_relief.threshold_cents)} (capped at the fee)</td><td>All</td><td><span class="pill pill-info">Live</span></td></tr>
+          ${r.gift ? `<tr><td><b>R16 · Free gift</b></td><td>${r.gift.label} on baskets ≥ ${fmt(r.gift.threshold_cents)}</td><td>All</td><td><span class="pill pill-ok">Live</span></td></tr>` : ''}
+          ${r.allowance ? `<tr><td><b>R15 · Platform allowance</b></td><td>−${fmt(r.allowance.amount_cents)} when the basket ≥ ${fmt(r.allowance.threshold_cents)}</td><td>All</td><td><span class="pill pill-ok">Live</span></td></tr>` : ''}
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>Capabilities — what your agent promises the network</h3>
+        <p class="sub">Quoted to every visiting agent before they price or order.</p>
+        <table>
+          <tr><th>Capability</th><th>Declared value</th></tr>
+          <tr><td>Minimum order</td><td><b>${fmt(r.min_order_cents)}</b> (items + packing)</td></tr>
+          <tr><td>Delivery radius</td><td><b>${r.delivery_radius_km.toFixed(1)} km</b> from ${r.address}</td></tr>
+          <tr><td>Average prep time</td><td><b>${r.avg_prep_minutes} min</b> · dispatch is called at “ready”, never before</td></tr>
+          <tr><td>Open hours</td><td><b>${r.open_hours}</b></td></tr>
+          <tr><td>Acceptance promise</td><td>Answer every order within <b>5 minutes</b>, or it is released to the runner-up kitchen</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="facts">
+        <div class="fk">AgentFacts · signed capability &amp; identity</div>
+        <h3>${r.name}</h3>
+        <p class="who">This is how other agents see you — verified before every order, no platform in between.</p>
+        <dl>
+          <dt>Operator</dt>
+          <dd>${facts.operator.legal_name} · ${facts.operator.address}</dd>
+          <dt>Credentials</dt>
+          <dd>Business license <b>${cred('business_license').id}</b> · ${cred('business_license').issuer} · valid → ${new Date(cred('business_license').valid_until).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}<br>
+          Food-service permit <b>${cred('food_service_permit').id}</b> · ${cred('food_service_permit').issuer} · valid → ${new Date(cred('food_service_permit').valid_until).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</dd>
+          <dt>Permitted categories — your licence is your capability boundary</dt>
+          <dd><span class="cats">${cred('food_service_permit').permitted_categories.map(c => `<span>${c.replace(/_/g, ' ')}</span>`).join('')}</span></dd>
+          <dt>Reputation · last ${rep.window_days} days</dt>
+          <dd><span class="scores"><span><b>${rep.overall}</b>Overall</span><span><b>${rep.taste}</b>Taste</span><span><b>${rep.packaging}</b>Packaging</span><span><b>${rep.delivery_satisfaction}%</b>Delivery happy</span><span><b>${rep.monthly_orders.toLocaleString()}</b>Orders</span></span></dd>
+          <dt>Attestations anyone can check</dt>
+          <dd>${facts.attestations.map(a => a.type === 'daily_safety_check' ? `${a.streak_days}-day safety check-in streak` : a.type === 'open_kitchen_live' ? 'Open-kitchen live feed' : 'Food-safety insured').join(' · ')}</dd>
+        </dl>
+        <div class="sig"><span>Signed · Ed25519 · key #${facts.key_id}</span><span>Revocation propagates in &lt; 1 s</span></div>
+      </div>
+
+      <div class="panel" style="margin-top:20px">
+        <h3>Why this card matters</h3>
+        <p class="sub" style="margin-bottom:0;line-height:1.65">A customer's agent re-verifies this signature at quote time and again at order time. When Luna Dumpling House let its permit lapse, the network stopped routing orders to it within a day — no delisting committee, just facts that no longer checked out.</p>
+        <p class="sub" style="margin-top:10px"><a href="orders.html">Open the kitchen order screen →</a> · <a href="/agent-manifest.json">agent-manifest.json</a> · <a href="/agentfacts.json">agentfacts.json</a></p>
+      </div>
+    </div>
+  </div>`;
+</script>
+</body>
+</html>

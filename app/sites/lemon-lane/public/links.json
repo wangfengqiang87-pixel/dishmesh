@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "lemon_lane": {
+      "dishmesh_dispatch": "http://localhost:8005/dishmesh_dispatch"
+    }
+  }
+}
