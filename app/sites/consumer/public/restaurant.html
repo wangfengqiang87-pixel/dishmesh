@@ -36,10 +36,47 @@ const kitchen = kitchens.find(k => k.id === id);
 if (!kitchen) { document.body.innerHTML = '<p style="padding:30px">Unknown kitchen.</p>'; throw new Error('unknown kitchen'); }
 document.title = `${kitchen.name} — DishMesh`;
 
-const menu = await fetch(`${kitchen.origin}/api/menu`).then(r => r.json()).then(d => d.restaurant);
-const { verdict } = await verifyKitchen(kitchen);
+// Verify first, then fetch the menu — a kitchen whose AgentFacts fail
+// (e.g. Luna — food-service permit FP-6104 expired 2026-11-12) serves no
+// /api/menu at all, so it is never even asked for one. Fail-closed, like
+// Discover: show it as unavailable instead of crashing on menu.tiers and
+// hanging on "Loading…".
+// The kitchen origin can also be unreachable (free tier asleep on first
+// contact, network hiccup), which throws inside verifyKitchen before any
+// verdict exists — that must land on the same unavailable card, never on a
+// stuck "Loading…" page with an uncaught error.
+let verdict = null;
+let menu = null;
+let loadError = null;
+try {
+  ({ verdict } = await verifyKitchen(kitchen));
+  if (verdict.ok) {
+    const menuRes = await fetch(`${kitchen.origin}/api/menu`).then(r => r.json());
+    menu = menuRes.restaurant || null;
+  }
+} catch (e) {
+  loadError = e;
+}
+if (!verdict?.ok || !menu) {
+  let reason;
+  if (loadError) reason = `This kitchen couldn't be reached (${loadError.message}).`;
+  else if (verdict) reason = verdict.failed_reason;
+  else reason = 'No menu published by this kitchen.';
+  $('#app').innerHTML = `
+  <div class="card merchant-head" style="margin-top:30px">
+    <h1>${kitchen.name}</h1>
+    <p style="font-size:14px;line-height:1.6;color:#333">◌ This kitchen is currently unavailable — ${reason} It can't be shown or ordered from until the kitchen renews and re-signs.</p>
+    <p class="small muted">Your agent hid it on Discover for the same reason. No order was placed and no payment was taken.</p>
+  </div>
+  <div style="padding:0 18px 30px"><button class="btn" id="back2" style="width:100%">Back to Discover</button></div>`;
+  $('#back2').onclick = () => location.href = 'index.html';
+  mountInspector();
+  agentLog(`This kitchen is unavailable: ${reason}`, 'bad');
+} else {
 let cart = readCart(id);
 const isFirst = id !== 'ember-oak'; // demo user J. M. is a returning guest at Ember & Oak only
+// Defensive: a menu without tiers must never crash render() on menu.tiers.
+const tiers = menu.tiers || [];
 
 const photo = { 'ember-oak': ['hero-italian.jpg', 'card-italian.jpg'], 'lemon-lane': ['card-tea.jpg', 'card-tea.jpg'], 'casa-verde': ['card-mexican.jpg', 'card-mexican.jpg'] }[id] || ['card-italian.jpg', 'card-italian.jpg'];
 const dishPhoto = { margherita: 'dish-margherita.jpg', 'prosciutto-rocket': 'card-italian.jpg', linguine: 'dish-linguine.jpg', 'garden-bowl': 'dish-bowl.jpg', brownie: 'dish-brownie.jpg' };
@@ -58,8 +95,8 @@ async function render() {
     catch (e) { agentLog(`Quote failed: ${e.message}`, 'bad'); }
   }
   const goods = items.reduce((s, { id: i, qty }) => s + menu.menu.find(m => m.id === i).price_cents * qty, 0);
-  const tier = [...menu.tiers].filter(t => goods >= t.threshold_cents).sort((a, b) => b.discount_cents - a.discount_cents)[0];
-  const nextTier = [...menu.tiers].filter(t => goods < t.threshold_cents).sort((a, b) => a.threshold_cents - b.threshold_cents)[0];
+  const tier = [...tiers].filter(t => goods >= t.threshold_cents).sort((a, b) => b.discount_cents - a.discount_cents)[0];
+  const nextTier = [...tiers].filter(t => goods < t.threshold_cents).sort((a, b) => a.threshold_cents - b.threshold_cents)[0];
   const facts = verdict.checks.map(c => `<div class="factline"><span class="${c.ok ? 'pass' : 'fail'}">${c.ok ? '✓' : '✗'}</span> ${c.name} — ${c.detail}</div>`).join('');
 
   $('#app').innerHTML = `
@@ -88,8 +125,8 @@ async function render() {
 
   <div class="card tierbox">
     <div class="thead"><b>Spend &amp; save — priced by the kitchen's own rules</b><span class="badge badge-amber">Auto-applied</span></div>
-    <div class="tierbar"><i style="width:${tier ? Math.min(100, goods / (menu.tiers[menu.tiers.length - 1].threshold_cents) * 100) : Math.min(100, goods / (menu.tiers[0]?.threshold_cents || 1) * 100)}%"></i></div>
-    <div class="tiersteps">${menu.tiers.map(t => `<span class="${goods >= t.threshold_cents ? 'hit' : (nextTier === t ? 'next' : '')}">${goods >= t.threshold_cents ? '✓ ' : ''}$${(t.threshold_cents/100).toFixed(0)} · −$${(t.discount_cents/100).toFixed(0)}</span>`).join('')}</div>
+    <div class="tierbar"><i style="width:${tier ? Math.min(100, goods / (tiers[tiers.length - 1].threshold_cents) * 100) : Math.min(100, goods / (tiers[0]?.threshold_cents || 1) * 100)}%"></i></div>
+    <div class="tiersteps">${tiers.map(t => `<span class="${goods >= t.threshold_cents ? 'hit' : (nextTier === t ? 'next' : '')}">${goods >= t.threshold_cents ? '✓ ' : ''}$${(t.threshold_cents/100).toFixed(0)} · −$${(t.discount_cents/100).toFixed(0)}</span>`).join('')}</div>
   </div>
 
   <div class="screen-flush" style="padding-bottom:150px">
@@ -133,6 +170,7 @@ async function render() {
 agentLog(`Opened ${kitchen.name}. Verifying its AgentFacts before showing prices…`);
 await render();
 agentLog(`${kitchen.name} verified: ${verdict.checks.filter(c => c.ok).length}/${verdict.checks.length} checks passed. Menu and prices are live from ${kitchen.origin}.`);
+}
 </script>
 </body>
 </html>

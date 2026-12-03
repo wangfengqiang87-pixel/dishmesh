@@ -73,6 +73,16 @@ const api = {
       rider: { id: rider.id, name: rider.name, rating: rider.rating, vehicle: rider.vehicle },
       assignment: { score: +result.score.toFixed(3), parts: result.parts, distance_km: +result.distance_km.toFixed(2), ranked: result.ranked },
       eta_window_min: eta.window_min, eta_method: eta.method, eta_pads: eta.pads,
+      // Map geometry + planned event times: the consumer tracking map derives
+      // the courier's position purely from these coordinates and the event
+      // timestamps (actual `events`, falling back to this `schedule`), so a
+      // page refresh always shows the position the confirmed timeline implies.
+      route: {
+        rider_start: { x: rider.pos.x, y: rider.pos.y },
+        restaurant: { x: order.restaurantPos.x, y: order.restaurantPos.y },
+        customer: { x: order.customerPos.x, y: order.customerPos.y },
+      },
+      schedule: DEMO_STEPS.map((s) => ({ event: s.event, at: new Date(Date.now() + s.afterMs).toISOString() })),
       events: [{ event: 'ASSIGNED', at: new Date().toISOString(), note: `${rider.name} assigned. Score ${result.score.toFixed(3)} — nearest with a light load, riding in your direction.`, source: 'dispatch' }],
       status: 'ASSIGNED',
     };
@@ -115,6 +125,10 @@ const api = {
     rider.load += 1;
     job.reassigned = { from: job.rider.name, to: rider.name, reason: body.reason || 'PICKUP_TIMEOUT' };
     job.rider = { id: rider.id, name: rider.name, rating: rider.rating, vehicle: rider.vehicle };
+    // Map follows the new courier: restart geometry from their position and
+    // drop the old plan (the reassigned job has no scheduled demo steps).
+    if (job.route) job.route = { ...job.route, rider_start: { x: rider.pos.x, y: rider.pos.y } };
+    job.schedule = [];
     job.assignment = { score: +result.score.toFixed(3), parts: result.parts, distance_km: +result.distance_km.toFixed(2), ranked: result.ranked };
     job.events.push({ event: 'REASSIGNED', at: new Date().toISOString(), note: `${body.reason || 'Pickup timeout'} — reassigned from ${job.reassigned.from} to ${rider.name}.`, source: 'dispatch' });
     await notifyKitchen(job, 'REASSIGNED', job.events[job.events.length - 1].note);

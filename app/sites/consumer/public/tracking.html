@@ -16,6 +16,18 @@
   #agent-log{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin-top:8px}
   .alog{line-height:1.5;padding:2px 0;border-bottom:1px dashed #eee}
   .alog.ok{color:#1d7a37}.alog.bad{color:#b3261e;font-weight:700}
+  .mapcard{margin:14px 18px 0;padding:14px 15px}
+  .maphead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
+  .maphead b{font-size:15.5px}
+  .maphead .maplive{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+  .livedot{width:8px;height:8px;border-radius:50%;background:#2FA44F;display:inline-block;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .mapsvg{width:100%;height:auto;display:block;border-radius:12px;background:#EFF6E2}
+  .mapstats{margin-top:10px}
+  .msrow{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px dashed #eee;font-size:13.5px}
+  .msrow b{font-size:14.5px;color:#176B36;white-space:nowrap}
+  .mapstatus{font-size:13.5px;line-height:1.55;margin-top:9px}
+  .mapcard .tiny{margin-top:6px}
 </style>
 </head>
 <body>
@@ -46,6 +58,186 @@ const STEPS = [
 const ORDER_OF = ['PLACED', 'ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERING', 'DELIVERED'];
 
 let lastFacts = null;
+let lastJob = null;
+
+// ---------- live map (Meituan-style, zero-key: hand-drawn SVG of Maple Row) ----------
+// Data model: the dispatch job carries `route` — rider_start / restaurant /
+// customer in the same km grid the dispatch engine scores on — plus the job's
+// event timestamps (actual events, with the server's planned `schedule` as
+// fallback). The courier's position is a pure function of those timestamps:
+// street-route (Manhattan) paths between the three points, legs timed by the
+// ASSIGNED→ARRIVED_STORE and DELIVERING→DELIVERED windows. Distances are the
+// remaining street-route metres; minutes = metres at D6's published pace
+// (15 km/h = 250 m/min) plus the D6 3-minute handover until pickup — the same
+// constants the ETA window [7,17] was computed from, so the three never drift.
+const MAP_SCALE = 250; // SVG units per km -> the 100 m scale bar is 25 units
+const SX = (x) => (x + 0.35) * MAP_SCALE;
+const SY = (y) => (0.65 - y) * MAP_SCALE;
+const M_PER_MIN = 250; // D6 AVG_SPEED_KMH 15
+const LANDMARKS = [
+  { id: 'ember-oak', name: 'Ember & Oak', x: 0.6, y: 0.1 },
+  { id: 'lemon-lane', name: 'Lemon Lane', x: 0.7, y: -0.2 },
+  { id: 'casa-verde', name: 'Casa Verde', x: 0.9, y: 0.3 },
+  { id: 'luna-dumpling', name: 'Luna Dumpling (closed)', x: 0.4, y: -0.3 },
+];
+const manhattan = (a, b) => (a.x === b.x || a.y === b.y) ? [a, b] : [a, { x: b.x, y: a.y }, b];
+const segLen = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+function pathLen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += segLen(pts[i - 1], pts[i]); return L; }
+function partialPath(pts, dist) {
+  const out = [pts[0]];
+  let left = dist;
+  for (let i = 1; i < pts.length; i++) {
+    const L = segLen(pts[i - 1], pts[i]);
+    if (left >= L) { out.push(pts[i]); left -= L; }
+    else if (left > 0) {
+      const f = left / L;
+      out.push({ x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f });
+      left = 0;
+    }
+  }
+  return out;
+}
+const pointAt = (pts, dist) => partialPath(pts, dist).at(-1);
+const svgPts = (pts) => pts.map((p) => `${SX(p.x).toFixed(1)},${SY(p.y).toFixed(1)}`).join(' ');
+const fmtDist = (km) => km < 0.995 ? `${Math.max(0, Math.round(km * 1000 / 10) * 10)} m` : `${km.toFixed(2)} km`;
+
+function riderState(job, now) {
+  const R = job.route;
+  const leg1 = manhattan(R.rider_start, R.restaurant);
+  const leg2 = manhattan(R.restaurant, R.customer);
+  const L1 = pathLen(leg1), L2 = pathLen(leg2);
+  const ev = {}, sc = {};
+  for (const e of job.events || []) ev[e.event] = Date.parse(e.at);
+  for (const s of job.schedule || []) sc[s.event] = Date.parse(s.at);
+  const T = (k) => ev[k] ?? sc[k];
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const frac = (a, b) => (a != null && b != null && b > a) ? clamp01((now - a) / (b - a)) : 1;
+  const first = (job.rider?.name || 'Your courier').split(' ')[0];
+  let pos, dStore, dYou, etaMin, statusText, done;
+  switch (job.status) {
+    case 'ASSIGNED': {
+      const f = frac(ev.ASSIGNED, T('ARRIVED_STORE'));
+      pos = pointAt(leg1, f * L1); dStore = (1 - f) * L1; dYou = dStore + L2;
+      etaMin = dYou * 1000 / M_PER_MIN + 3;
+      statusText = `${first} is heading to ${kitchen.name} to pick up your order.`;
+      done = partialPath(leg1, f * L1);
+      break;
+    }
+    case 'ARRIVED_STORE': {
+      pos = R.restaurant; dStore = 0; dYou = L2;
+      const hf = frac(ev.ARRIVED_STORE, T('PICKED_UP'));
+      etaMin = L2 * 1000 / M_PER_MIN + 3 * (1 - hf);
+      statusText = `${first} is at ${kitchen.name} — collecting your order.`;
+      done = leg1;
+      break;
+    }
+    case 'PICKED_UP': {
+      pos = R.restaurant; dStore = 0; dYou = L2;
+      etaMin = L2 * 1000 / M_PER_MIN;
+      statusText = `${first} has your order and is about to head out.`;
+      done = leg1;
+      break;
+    }
+    case 'DELIVERING': {
+      const f = frac(T('DELIVERING'), T('DELIVERED'));
+      pos = pointAt(leg2, f * L2); dStore = null; dYou = (1 - f) * L2;
+      etaMin = dYou * 1000 / M_PER_MIN;
+      statusText = `${first} is on the way to you.`;
+      done = [...leg1, ...partialPath(leg2, f * L2).slice(1)];
+      break;
+    }
+    case 'DELIVERED': {
+      pos = R.customer; dStore = null; dYou = 0; etaMin = 0;
+      statusText = `Delivered — ${first} has arrived.`;
+      done = [...leg1, ...leg2.slice(1)];
+      break;
+    }
+    default: {
+      pos = R.rider_start; dStore = L1; dYou = L1 + L2;
+      etaMin = dYou * 1000 / M_PER_MIN + 3;
+      statusText = `${first} is assigned to your order.`;
+      done = [R.rider_start];
+    }
+  }
+  return { pos, done, dStore, dYou, etaMin, statusText };
+}
+
+function mapCardHtml(job) {
+  const R = job.route;
+  const leg1 = manhattan(R.rider_start, R.restaurant);
+  const leg2 = manhattan(R.restaurant, R.customer);
+  let streets = '';
+  for (let gx = -0.3; gx <= 1.201; gx += 0.1) {
+    const major = Math.round(gx * 10) % 2 === 0;
+    streets += `<line x1="${SX(gx)}" y1="0" x2="${SX(gx)}" y2="300" stroke="#FFFFFF" stroke-width="${major ? 7 : 3.5}"/>`;
+  }
+  for (let gy = -0.5; gy <= 0.601; gy += 0.1) {
+    const major = Math.round(gy * 10) % 2 === 0;
+    streets += `<line x1="0" y1="${SY(gy)}" x2="400" y2="${SY(gy)}" stroke="#FFFFFF" stroke-width="${major ? 7 : 3.5}"/>`;
+  }
+  const streetLabel = (x, y, text, rotate) => `<text x="${SX(x)}" y="${SY(y)}" font-size="10" letter-spacing="1.5" fill="#7E9770" font-weight="700" ${rotate ? `transform="rotate(-90 ${SX(x)} ${SY(y)})"` : ''}>${text}</text>`;
+  const halo = 'style="paint-order:stroke;stroke:#EFF6E2;stroke-width:3px"';
+  const landmarks = LANDMARKS.filter((l) => l.id !== kitchenId).map((l) => `
+    <circle cx="${SX(l.x)}" cy="${SY(l.y)}" r="3.5" fill="#A9BF9C"/>
+    <text x="${SX(l.x) + 7}" y="${SY(l.y) + 3}" font-size="9" fill="#7A8B74" ${halo}>${l.name}</text>`).join('');
+  return `
+  <div class="card mapcard">
+    <div class="maphead"><b>Live map</b><span class="maplive"><span class="livedot"></span>Maple Row · follows confirmed events</span></div>
+    <svg class="mapsvg" viewBox="0 0 400 300" role="img" aria-label="Map of Maple Row showing your courier's live position">
+      <rect x="0" y="0" width="400" height="300" fill="#EFF6E2"/>
+      <rect x="${SX(0)}" y="${SY(0.4)}" width="${SX(0.3) - SX(0)}" height="${SY(0.2) - SY(0.4)}" fill="#DCEFCE"/>
+      ${streets}
+      <text x="${SX(0.15)}" y="${SY(0.285)}" font-size="9" fill="#6E8F5E" font-weight="700" text-anchor="middle" ${halo}>Maple Park</text>
+      ${streetLabel(-0.32, 0.035, 'MAPLE ROW')}
+      ${streetLabel(0.24, -0.165, 'LEMON LN')}
+      ${streetLabel(0.86, 0.335, 'VERDE ST')}
+      ${streetLabel(0.578, 0.02, 'OAK AVE', true)}
+      ${landmarks}
+      <polyline points="${svgPts([...leg1, ...leg2.slice(1)])}" fill="none" stroke="#B9CFA6" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <polyline id="map-done-path" points="${svgPts([R.rider_start])}" fill="none" stroke="#2FA44F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <g>
+        <circle cx="${SX(R.restaurant.x)}" cy="${SY(R.restaurant.y)}" r="12" fill="#176B36" stroke="#fff" stroke-width="2.5"/>
+        <text x="${SX(R.restaurant.x)}" y="${SY(R.restaurant.y)}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" dy="0.36em">${kitchen.name[0]}</text>
+        <text x="${SX(R.restaurant.x) + 16}" y="${SY(R.restaurant.y) + 4}" font-size="11.5" font-weight="700" fill="#22331F" ${halo}>${kitchen.name}</text>
+      </g>
+      <g>
+        <circle cx="${SX(R.customer.x)}" cy="${SY(R.customer.y)}" r="12" fill="#33413A" stroke="#fff" stroke-width="2.5"/>
+        <path d="M-5.5 1 L0 -5 L5.5 1 V6.5 H-5.5 Z" fill="#fff" transform="translate(${SX(R.customer.x)} ${SY(R.customer.y)})"/>
+        <text x="${SX(R.customer.x) + 16}" y="${SY(R.customer.y) + 4}" font-size="11.5" font-weight="700" fill="#22331F" ${halo}>You · 14 Maple Row</text>
+      </g>
+      <g id="map-rider" transform="translate(${SX(R.rider_start.x)} ${SY(R.rider_start.y)})">
+        <circle r="11" fill="#fff" stroke="#2FA44F" stroke-width="3.5"/>
+        <text font-size="10.5" font-weight="800" fill="#176B36" text-anchor="middle" dy="0.36em">${(job.rider?.name || 'C')[0]}</text>
+      </g>
+      <g>
+        <line x1="14" y1="286" x2="39" y2="286" stroke="#5B7263" stroke-width="2.5"/>
+        <text x="14" y="278" font-size="8.5" fill="#5B7263" font-weight="700">100 m</text>
+      </g>
+    </svg>
+    <div class="mapstats">
+      <div class="msrow"><span>Courier → ${kitchen.name}</span><b id="map-dist-store">—</b></div>
+      <div class="msrow"><span>Courier → you</span><b id="map-dist-you">—</b></div>
+      <p class="mapstatus" id="map-status-line"></p>
+      <p class="tiny muted">Distances follow the street route at the dispatch station's published pace — 15 km/h plus the 3-minute handover (rule D6), the same numbers your ETA window is built from. The dot only ever moves along confirmed dispatch events.</p>
+    </div>
+  </div>`;
+}
+
+function updateMap() {
+  const job = lastJob;
+  if (!job?.route) return;
+  const g = document.getElementById('map-rider');
+  if (!g) return;
+  const st = riderState(job, Date.now());
+  g.setAttribute('transform', `translate(${SX(st.pos.x).toFixed(1)} ${SY(st.pos.y).toFixed(1)})`);
+  document.getElementById('map-done-path')?.setAttribute('points', svgPts(st.done));
+  const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  set('map-dist-store', st.dStore === null ? 'Picked up ✓' : st.dStore <= 0.005 ? 'At the kitchen' : fmtDist(st.dStore));
+  set('map-dist-you', job.status === 'DELIVERED' ? 'Arrived' : `${fmtDist(st.dYou)} · ≈${Math.max(1, Math.round(st.etaMin))} min away`);
+  set('map-status-line', st.statusText);
+}
+setInterval(updateMap, 1000);
+
 async function load() {
   const [orderRes, jobRes] = await Promise.all([
     fetch(`${kitchen.origin}/api/order/${orderId}`).then(r => r.json()).catch(() => ({ ok: false })),
@@ -59,6 +251,7 @@ async function load() {
 }
 
 function render(order, job, facts) {
+  lastJob = job;
   const events = Object.fromEntries(order.events.map(e => [e.event, e]));
   const currentIdx = ORDER_OF.indexOf(order.status);
   const failed = ['REJECTED', 'TIMEOUT', 'CANCELLED_BY_MERCHANT'].includes(order.status);
@@ -88,6 +281,8 @@ function render(order, job, facts) {
     <h2>${heroTitle}</h2>
     <p class="eta">Arriving <b>${etaText}</b> · quoted as a window, the honest way — updated only when the courier station confirms a new event.</p>
   </div>
+
+  ${job?.route ? mapCardHtml(job) : ''}
 
   ${failed ? `<div class="card block" style="margin-top:12px"><h3>What happened — honestly</h3>
     <p style="font-size:13.5px;line-height:1.6">${events[order.status]?.note || ''}</p>
@@ -134,6 +329,7 @@ function render(order, job, facts) {
   const rq = $('#requote');
   if (rq) rq.onclick = () => location.href = 'index.html';
   mountInspector();
+  updateMap();
 }
 
 agentLog(`Tracking order ${orderId} at ${kitchen.name}. Polling the kitchen and the dispatch station for confirmed events only.`);
