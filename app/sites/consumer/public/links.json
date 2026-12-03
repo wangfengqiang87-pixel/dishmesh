@@ -2,11 +2,11 @@
   "version": 1,
   "networks": {
     "dishmesh": {
-      "ember_oak": "http://localhost:8002/ember_oak",
-      "lemon_lane": "http://localhost:8003/lemon_lane",
-      "casa_verde": "http://localhost:8004/casa_verde",
-      "luna_dumpling": "http://localhost:8006/luna_dumpling",
-      "dishmesh_dispatch": "http://localhost:8005/dishmesh_dispatch"
+      "ember_oak": "https://dishmesh-ember-oak.onrender.com/ember_oak",
+      "lemon_lane": "https://dishmesh-lemon-lane.onrender.com/lemon_lane",
+      "casa_verde": "https://dishmesh-casa-verde.onrender.com/casa_verde",
+      "luna_dumpling": "https://dishmesh-luna.onrender.com/luna_dumpling",
+      "dishmesh_dispatch": "https://dishmesh-dispatch.onrender.com/dishmesh_dispatch"
     }
   }
 }

@@ -3,7 +3,7 @@
     "attestations": [
       {
         "type": "open_kitchen_live",
-        "url": "http://localhost:8003/kitchen-live"
+        "url": "https://dishmesh-lemon-lane.onrender.com/kitchen-live"
       },
       {
         "streak_days": 41,
@@ -58,10 +58,10 @@
       "alg": "Ed25519",
       "kty": "OKP",
       "crv": "Ed25519",
-      "x": "OLYgwlx92bbSbs-npthP98e3OVVGpyFmwzLbjlrexAA"
+      "x": "blrWXIWBEyJcudkObgpLbm9qGdvub451aDnfGS9sKiE"
     }
   },
-  "signature": "KGA2chrSZtARadeMpInTa0TPLB2cG3ODBaof6iNfo9jUW6yeD0I4PRCrEvEH8VIoA+/SEMovvIBipuAMuTBMBg==",
-  "signed_at": "2026-12-03T11:06:50.660Z",
+  "signature": "T7twIfp2SOtNqqo384WSdA7HSX22Bf+DD5JGL737keyqjy6m03oxQKoGtBYWCR/DCctI2gTo+nkg73tTEkMyDA==",
+  "signed_at": "2026-12-03T12:49:34.131Z",
   "note": "Demo-only Ed25519 signature. Not a real business credential."
 }

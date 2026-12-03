@@ -25,11 +25,11 @@
     "note": "The demo flow (quote, compare, order, track) runs key-free on deterministic coded tools. The router is used only for the optional chat layer; a visitor key, if provided, stays in the visitor browser and is never sent to a peer site."
   },
   "allowed_peers": [
-    "http://localhost:8002",
-    "http://localhost:8003",
-    "http://localhost:8004",
-    "http://localhost:8006",
-    "http://localhost:8005"
+    "https://dishmesh-ember-oak.onrender.com",
+    "https://dishmesh-lemon-lane.onrender.com",
+    "https://dishmesh-casa-verde.onrender.com",
+    "https://dishmesh-luna.onrender.com",
+    "https://dishmesh-dispatch.onrender.com"
   ],
   "peer_policy": {
     "mode": "closed",

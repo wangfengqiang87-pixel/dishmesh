@@ -14,7 +14,7 @@
     "version": 1
   },
   "link_labels": {
-    "http://localhost:8005/dishmesh_dispatch": "DishMesh Dispatch"
+    "https://dishmesh-dispatch.onrender.com/dishmesh_dispatch": "DishMesh Dispatch"
   },
   "commondefs": {
     "replacement_strings": {
@@ -45,7 +45,7 @@
       "instructions": "\nYou are the assistant on the {site_name} website. You help visitors with the menu, ingredients, prices, promotions and delivery orders.\n{grounding_rules}\nHow to work:\n- Prices come only from the quote tool, which runs the kitchen's published promo rules. Quote the rule id next to every line.\n- An order is not final until kitchen_orders confirms acceptance. If the kitchen declines or does not answer within five minutes, say so and offer the runner-up kitchen.\n- When an order is ready, ask the dispatch station for a courier. Never promise a courier before the station answers.\n- For courier matching, ask dishmesh_dispatch what it offers and how it assigns riders.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "kitchen_orders",
-        "http://localhost:8005/dishmesh_dispatch"
+        "https://dishmesh-dispatch.onrender.com/dishmesh_dispatch"
       ]
     },
     {

@@ -32,7 +32,7 @@ const orderId = params.get('order');
 const kitchenId = params.get('kitchen') || 'ember-oak';
 const { kitchens } = await fetch('/api/directory').then(r => r.json());
 const kitchen = kitchens.find(k => k.id === kitchenId);
-const DISPATCH = 'http://localhost:8005';
+const DISPATCH = 'https://dishmesh-dispatch.onrender.com';
 document.title = `Order ${orderId} — DishMesh`;
 
 const STEPS = [
@@ -113,7 +113,7 @@ function render(order, job, facts) {
       </div>
       <span class="badge badge-verified" style="margin-left:auto">ID checked</span>
     </div>
-    <div class="dispatch-note"><b>Why ${rider.name.split(' ')[0]}?</b> The dispatch station scored every available rider in the open: score ${job.assignment.score} (distance ${job.assignment.parts.dist_score.toFixed(2)} · load ${job.assignment.parts.load_score.toFixed(2)} · route ${job.assignment.parts.route_score.toFixed(2)} · rating ${job.assignment.parts.rating_score.toFixed(2)}). Rules and weights are public — <a href="http://localhost:8005/" target="_blank">see the match</a>.</div>
+    <div class="dispatch-note"><b>Why ${rider.name.split(' ')[0]}?</b> The dispatch station scored every available rider in the open: score ${job.assignment.score} (distance ${job.assignment.parts.dist_score.toFixed(2)} · load ${job.assignment.parts.load_score.toFixed(2)} · route ${job.assignment.parts.route_score.toFixed(2)} · rating ${job.assignment.parts.rating_score.toFixed(2)}). Rules and weights are public — <a href="https://dishmesh-dispatch.onrender.com/" target="_blank">see the match</a>.</div>
   </div>` : (order.status === 'READY' ? `<div class="card block" style="margin-top:12px"><h3>No courier yet</h3><p style="font-size:13.5px;line-height:1.6">${order.events.find(e => e.event === 'NO_COURIER')?.note || 'Waiting for the dispatch station to confirm a courier.'}</p></div>` : '')}
 
   <div class="card trustcard">

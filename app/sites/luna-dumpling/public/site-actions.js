@@ -3,7 +3,7 @@
 // happens server-side (kitchen -> dispatch) when the kitchen marks an order ready.
 const PORT_TO_ID = { 8002: 'ember-oak', 8003: 'lemon-lane', 8004: 'casa-verde', 8006: 'luna-dumpling' };
 const KITCHEN_ID = PORT_TO_ID[Number(location.port)] || 'ember-oak';
-const DISPATCH_ORIGIN = 'http://localhost:8005';
+const DISPATCH_ORIGIN = 'https://dishmesh-dispatch.onrender.com';
 
 async function getJSON(url, opts) {
   const r = await fetch(url, opts);

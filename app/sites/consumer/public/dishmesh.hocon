@@ -17,11 +17,11 @@
     "version": 1
   },
   "link_labels": {
-    "http://localhost:8002/ember_oak": "Ember & Oak",
-    "http://localhost:8003/lemon_lane": "Lemon Lane",
-    "http://localhost:8004/casa_verde": "Casa Verde",
-    "http://localhost:8006/luna_dumpling": "Luna Dumpling House",
-    "http://localhost:8005/dishmesh_dispatch": "DishMesh Dispatch"
+    "https://dishmesh-ember-oak.onrender.com/ember_oak": "Ember & Oak",
+    "https://dishmesh-lemon-lane.onrender.com/lemon_lane": "Lemon Lane",
+    "https://dishmesh-casa-verde.onrender.com/casa_verde": "Casa Verde",
+    "https://dishmesh-luna.onrender.com/luna_dumpling": "Luna Dumpling House",
+    "https://dishmesh-dispatch.onrender.com/dishmesh_dispatch": "DishMesh Dispatch"
   },
   "commondefs": {
     "replacement_strings": {
@@ -53,11 +53,11 @@
       "tools": [
         "quote_checker",
         "order_tracker",
-        "http://localhost:8002/ember_oak",
-        "http://localhost:8003/lemon_lane",
-        "http://localhost:8004/casa_verde",
-        "http://localhost:8006/luna_dumpling",
-        "http://localhost:8005/dishmesh_dispatch"
+        "https://dishmesh-ember-oak.onrender.com/ember_oak",
+        "https://dishmesh-lemon-lane.onrender.com/lemon_lane",
+        "https://dishmesh-casa-verde.onrender.com/casa_verde",
+        "https://dishmesh-luna.onrender.com/luna_dumpling",
+        "https://dishmesh-dispatch.onrender.com/dishmesh_dispatch"
       ]
     },
     {

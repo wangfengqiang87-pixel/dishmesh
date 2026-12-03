@@ -53,10 +53,10 @@
       "alg": "Ed25519",
       "kty": "OKP",
       "crv": "Ed25519",
-      "x": "hQiIxoA6oB05JlWk02FA3FoCStN_Bxj9yVsYIVDCIHc"
+      "x": "yg0RgkOkA3K83izqCIzwPW4F6zUyOri958sVroKXlLo"
     }
   },
-  "signature": "dJL6Psa+wDwgzhw7hxnXStyaLr0zRLq2zEM0iVbBwB9q8AmCEiNLpOirXq3KIkCqYEoFrb1IO40xSuybo/jzDA==",
-  "signed_at": "2026-12-03T11:06:50.662Z",
+  "signature": "sL8wuD/X8+Taz3hFZFM9VXulNwL9AFC41U1cGWgcQDrU5i/v9yJGB6XQ1zxdzqoeJPs/z9d1uEq+InF7Lc99BA==",
+  "signed_at": "2026-12-03T12:49:34.194Z",
   "note": "Demo-only Ed25519 signature. Not a real business credential."
 }

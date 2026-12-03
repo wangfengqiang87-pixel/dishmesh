@@ -32,7 +32,7 @@
         "attestations": [
           {
             "type": "open_kitchen_live",
-            "url": "http://localhost:8002/kitchen-live"
+            "url": "https://dishmesh-ember-oak.onrender.com/kitchen-live"
           },
           {
             "detail": "Food-safety liability insured",
@@ -192,7 +192,7 @@
         "attestations": [
           {
             "type": "open_kitchen_live",
-            "url": "http://localhost:8003/kitchen-live"
+            "url": "https://dishmesh-lemon-lane.onrender.com/kitchen-live"
           },
           {
             "streak_days": 41,
@@ -344,7 +344,7 @@
         "attestations": [
           {
             "type": "open_kitchen_live",
-            "url": "http://localhost:8004/kitchen-live"
+            "url": "https://dishmesh-casa-verde.onrender.com/kitchen-live"
           },
           {
             "detail": "Food-safety liability insured",

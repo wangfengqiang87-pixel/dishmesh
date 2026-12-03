@@ -3,7 +3,7 @@
     "attestations": [
       {
         "type": "open_kitchen_live",
-        "url": "http://localhost:8002/kitchen-live"
+        "url": "https://dishmesh-ember-oak.onrender.com/kitchen-live"
       },
       {
         "detail": "Food-safety liability insured",
@@ -64,10 +64,10 @@
       "alg": "Ed25519",
       "kty": "OKP",
       "crv": "Ed25519",
-      "x": "dVcoTLEWTcPfvZM8iG_K3Wu6n4y2rLduTZ0lhEupAJ8"
+      "x": "f76yeXR42dGJUZ6f_fW-fCYAqVxIyG_v2ZF82cR-4Wo"
     }
   },
-  "signature": "8ZdP209vN3gcfEwuDDk7f631Ibuccjd2YbgtjCf5qp6WxAHGAaj5Q6hT5QK6g6hjc452xep1lGpaBMND0J/PBQ==",
-  "signed_at": "2026-12-03T11:06:50.657Z",
+  "signature": "CQjMSh7D/lr3Xgh3BR0fcsaAjuPvhfv8XXLdOLfcgbRjmp6DjUOOZftpVmT60FORCfYFUSM/OALGAjfTxEenBA==",
+  "signed_at": "2026-12-03T12:49:34.102Z",
   "note": "Demo-only Ed25519 signature. Not a real business credential."
 }

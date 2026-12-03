@@ -3,7 +3,7 @@
     "attestations": [
       {
         "type": "open_kitchen_live",
-        "url": "http://localhost:8004/kitchen-live"
+        "url": "https://dishmesh-casa-verde.onrender.com/kitchen-live"
       },
       {
         "detail": "Food-safety liability insured",
@@ -63,10 +63,10 @@
       "alg": "Ed25519",
       "kty": "OKP",
       "crv": "Ed25519",
-      "x": "9_Q9aOGWlGDoQ_h57L3z1Wf-jc23vflKzXglWKVHosw"
+      "x": "zAm7gmCtVJpEee_2ea8xCkpirsyoNs9icS2rlinIDA8"
     }
   },
-  "signature": "P2PnIUtKWIrBah+h+WqJKpiqiVfLMn07rJRU3+rhOG1+Hbtv4awnTQn6UKOCZGLUJPbXS5/uCgKpqsB+ItPEBA==",
-  "signed_at": "2026-12-03T11:06:50.661Z",
+  "signature": "D3mGYO40Gcm3dFdwSXl2M8W+AHWSdj/DJwLkAB3MyTX41RNvsGoLVKeVN7ph2K/wCvXKvQ1uZtg5Fry2VhToBQ==",
+  "signed_at": "2026-12-03T12:49:34.133Z",
   "note": "Demo-only Ed25519 signature. Not a real business credential."
 }

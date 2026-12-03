@@ -2,7 +2,7 @@
   "version": 1,
   "networks": {
     "casa_verde": {
-      "dishmesh_dispatch": "http://localhost:8005/dishmesh_dispatch"
+      "dishmesh_dispatch": "https://dishmesh-dispatch.onrender.com/dishmesh_dispatch"
     }
   }
 }

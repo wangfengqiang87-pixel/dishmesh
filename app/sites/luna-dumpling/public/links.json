@@ -2,7 +2,7 @@
   "version": 1,
   "networks": {
     "luna_dumpling": {
-      "dishmesh_dispatch": "http://localhost:8005/dishmesh_dispatch"
+      "dishmesh_dispatch": "https://dishmesh-dispatch.onrender.com/dishmesh_dispatch"
     }
   }
 }
