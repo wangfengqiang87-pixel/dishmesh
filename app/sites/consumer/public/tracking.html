@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 <style>
   .consent-overlay{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
-  .consent-card{background:#fff;border-radius:16px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .consent-card{background:#fff;border-radius:20px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
   .consent-card h3{margin:0 0 10px;font-size:17px}
   .consent-card p{font-size:13.5px;line-height:1.55;color:#333}
   .consent-row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
@@ -15,17 +15,17 @@
   .inspector summary{cursor:pointer;font-weight:700;color:var(--ink-2)}
   #agent-log{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin-top:8px}
   .alog{line-height:1.5;padding:2px 0;border-bottom:1px dashed #eee}
-  .alog.ok{color:#1d7a37}.alog.bad{color:#b3261e;font-weight:700}
+  .alog.ok{color:#047857}.alog.bad{color:#b3261e;font-weight:700}
   .mapcard{margin:14px 18px 0;padding:14px 15px}
   .maphead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
   .maphead b{font-size:15.5px}
   .maphead .maplive{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:5px}
-  .livedot{width:8px;height:8px;border-radius:50%;background:#2FA44F;display:inline-block;animation:pulse 1.6s ease-in-out infinite}
+  .livedot{width:8px;height:8px;border-radius:50%;background:#059669;display:inline-block;animation:pulse 1.6s ease-in-out infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  .mapsvg{width:100%;height:auto;display:block;border-radius:12px;background:#EFF6E2}
+  .mapsvg{width:100%;height:auto;display:block;border-radius:12px;background:#EAF5EC}
   .mapstats{margin-top:10px}
   .msrow{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px dashed #eee;font-size:13.5px}
-  .msrow b{font-size:14.5px;color:#176B36;white-space:nowrap}
+  .msrow b{font-size:14.5px;color:#065F46;white-space:nowrap}
   .mapstatus{font-size:13.5px;line-height:1.55;margin-top:9px}
   .mapcard .tiny{margin-top:6px}
 </style>
@@ -194,7 +194,7 @@ function mapCardHtml(job) {
       ${streetLabel(0.578, 0.02, 'OAK AVE', true)}
       ${landmarks}
       <polyline points="${svgPts([...leg1, ...leg2.slice(1)])}" fill="none" stroke="#B9CFA6" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/>
-      <polyline id="map-done-path" points="${svgPts([R.rider_start])}" fill="none" stroke="#2FA44F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline id="map-done-path" points="${svgPts([R.rider_start])}" fill="none" stroke="#059669" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
       <g>
         <circle cx="${SX(R.restaurant.x)}" cy="${SY(R.restaurant.y)}" r="12" fill="#176B36" stroke="#fff" stroke-width="2.5"/>
         <text x="${SX(R.restaurant.x)}" y="${SY(R.restaurant.y)}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" dy="0.36em">${kitchen.name[0]}</text>

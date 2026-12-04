@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 <style>
   .consent-overlay{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
-  .consent-card{background:#fff;border-radius:16px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .consent-card{background:#fff;border-radius:20px;padding:20px;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
   .consent-card h3{margin:0 0 10px;font-size:17px}
   .consent-card p{font-size:13.5px;line-height:1.55;color:#333}
   .consent-row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
@@ -15,7 +15,7 @@
   .inspector summary{cursor:pointer;font-weight:700;color:var(--ink-2)}
   #agent-log{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;margin-top:8px}
   .alog{line-height:1.5;padding:2px 0;border-bottom:1px dashed #eee}
-  .alog.ok{color:#1d7a37}.alog.bad{color:#b3261e;font-weight:700}
+  .alog.ok{color:#047857}.alog.bad{color:#b3261e;font-weight:700}
   .reason{font-size:12px;color:var(--ink-2)}
 </style>
 </head>
@@ -26,17 +26,42 @@
 </div>
 
 <script type="module">
-import { fmt, $, agentLog, askConsent, quoteKitchen, readCart, writeCart, mountInspector } from './js/agent.js';
+import { fmt, $, agentLog, askConsent, verifyKitchen, quoteKitchen, readCart, writeCart, mountInspector } from './js/agent.js';
 
 const params = new URLSearchParams(location.search);
 const id = params.get('id') || 'ember-oak';
 const { kitchens } = await fetch('/api/directory').then(r => r.json());
 const kitchen = kitchens.find(k => k.id === id);
+if (!kitchen) { document.body.innerHTML = '<p style="padding:30px">Unknown kitchen.</p>'; throw new Error('unknown kitchen'); }
 const { wallet } = await fetch('/api/wallet').then(r => r.json());
 const cart = readCart(id);
 if (!cart.length) { location.href = `restaurant.html?id=${id}`; throw new Error('empty cart'); }
 const isFirst = id !== 'ember-oak';
-const menu = await fetch(`${kitchen.origin}/api/menu`).then(r => r.json()).then(d => d.restaurant);
+// Verify first, then fetch the menu — same fail-closed rule as restaurant.html:
+// a kitchen whose AgentFacts fail (e.g. Luna — food-service permit FP-6104
+// expired 2026-11-12) serves no /api/menu at all, so it is never even asked
+// for one. Show it as unavailable instead of crashing on d.restaurant.
+const { verdict } = await verifyKitchen(kitchen);
+let menu = null;
+if (verdict.ok) {
+  const menuRes = await fetch(`${kitchen.origin}/api/menu`).then(r => r.json());
+  menu = menuRes.restaurant || null;
+}
+if (!verdict.ok || !menu) {
+  const reason = !verdict.ok ? verdict.failed_reason : 'No menu published by this kitchen.';
+  $('#app').innerHTML = `
+  <div class="statusbar"><span>12:02</span><span class="dots">●●●●○ ▮▮▮▯</span></div>
+  <div class="card block" style="margin-top:30px">
+    <h3>${kitchen.name}</h3>
+    <p style="font-size:14px;line-height:1.6;color:#333">◌ This kitchen is currently unavailable — ${reason} It can't be shown or ordered from until the kitchen renews and re-signs.</p>
+    <p class="small muted">No order was placed and no payment was taken.</p>
+  </div>
+  <div style="padding:0 18px 30px"><button class="btn" id="back2" style="width:100%">Back to Discover</button></div>`;
+  $('#back2').onclick = () => location.href = 'index.html';
+  mountInspector();
+  agentLog(`This kitchen is unavailable: ${reason}`, 'bad');
+  throw new Error('kitchen unavailable'); // stops the module here, same idiom as the empty-cart guard above.
+}
 const quote = await quoteKitchen(kitchen, cart, { is_first_order: isFirst });
 agentLog(`Quote for ${kitchen.name}: payable ${fmt(quote.payable)} (rules ${quote.applied.join(', ')}). Rejected: ${quote.rejected.map(r => `${r.coupon_id} ${r.reason}`).join('; ') || 'none'}.`);
 
