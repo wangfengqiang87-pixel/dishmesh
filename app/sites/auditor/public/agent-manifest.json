@@ -1,0 +1,83 @@
+{
+  "brand": "DishMesh Auditor — Proof-of-Dinner",
+  "networks": [
+    {
+      "name": "dishmesh_auditor",
+      "front_man": "dishmesh_auditor_assistant",
+      "hocon": "./dishmesh_auditor.network.json",
+      "description": "An independent agent that distrusts DishMesh: it re-verifies kitchens’ signed AgentFacts, recomputes order prices from the published promo rules, re-scores courier assignments with the published formula, and publishes the audit. Don’t trust the app. Verify the dinner.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Verify order #DM-2481: was the price right, the permit valid, the courier really the best?",
+        "Don’t trust the app — show me the proof for my dinner.",
+        "Why is Luna Dumpling House refused, even though its signature is genuine?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "note": "The demo flow (quote, compare, order, track) runs key-free on deterministic coded tools. The router is used only for the optional chat layer; a visitor key, if provided, stays in the visitor browser and is never sent to a peer site."
+  },
+  "allowed_peers": [
+    "https://dishmesh-consumer.onrender.com",
+    "https://dishmesh-ember-oak.onrender.com",
+    "https://dishmesh-lemon-lane.onrender.com",
+    "https://dishmesh-casa-verde.onrender.com",
+    "https://dishmesh-luna.onrender.com",
+    "https://dishmesh-dispatch.onrender.com"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Reads only the public files and read-only endpoints of the six DishMesh origins in allowed_peers. It writes to none of them, ever."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "dishmesh_auditor",
+    "front_man": "dishmesh_auditor_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2FA44F"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "dishmesh_auditor",
+        "front_man": "dishmesh_auditor_assistant",
+        "aliases": [
+          "dishmesh_auditor",
+          "dishmesh_auditor_assistant"
+        ],
+        "url": "dishmesh_auditor"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "verify_order",
+      "audit_report"
+    ]
+  }
+}

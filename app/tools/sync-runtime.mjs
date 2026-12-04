@@ -12,7 +12,7 @@ if (!existsSync(src)) {
   console.error('official runtime not found at', src, '- clone cognizant-ai-labs/agentic-web first');
   process.exit(1);
 }
-for (const s of ['consumer', 'ember-oak', 'lemon-lane', 'casa-verde', 'luna-dumpling', 'dispatch']) {
+for (const s of ['consumer', 'ember-oak', 'lemon-lane', 'casa-verde', 'luna-dumpling', 'dispatch', 'auditor']) {
   cpSync(src, join(root, 'sites', s, 'public', 'runtime'), { recursive: true });
   console.log(s, '-> public/runtime/');
 }

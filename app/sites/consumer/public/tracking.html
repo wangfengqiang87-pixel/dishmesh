@@ -45,6 +45,7 @@ const kitchenId = params.get('kitchen') || 'ember-oak';
 const { kitchens } = await fetch('/api/directory').then(r => r.json());
 const kitchen = kitchens.find(k => k.id === kitchenId);
 const DISPATCH = 'https://dishmesh-dispatch.onrender.com';
+const AUDITOR = 'https://dishmesh-auditor.onrender.com';
 document.title = `Order ${orderId} — DishMesh`;
 
 const STEPS = [
@@ -281,6 +282,8 @@ function render(order, job, facts) {
     <h2>${heroTitle}</h2>
     <p class="eta">Arriving <b>${etaText}</b> · quoted as a window, the honest way — updated only when the courier station confirms a new event.</p>
   </div>
+
+  <p class="tiny" style="margin:10px 2px 0">Don&rsquo;t trust the app. <a href="${AUDITOR}/?order=${order.id}" target="_blank" style="color:var(--brand-dark);font-weight:700">Verify this dinner &rarr;</a> <span class="muted">— an independent auditor re-checks this order&rsquo;s signature, permit, price and courier score.</span></p>
 
   ${job?.route ? mapCardHtml(job) : ''}
 

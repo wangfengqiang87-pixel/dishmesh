@@ -1,0 +1,44 @@
+{
+  "facts": {
+    "operator": {
+      "legal_name": "DishMesh Auditor — independent verification agent",
+      "address": "Seventh origin on the DishMesh web; reads every origin, writes to none"
+    },
+    "capabilities": {
+      "read_only": true,
+      "audits": [
+        "agentfacts_signatures",
+        "permit_validity_at_order_time",
+        "price_recomputation",
+        "dispatch_rescore",
+        "event_chain_consistency"
+      ]
+    },
+    "credentials": [],
+    "attestations": [
+      {
+        "type": "read_only",
+        "detail": "This agent never writes to any origin it audits."
+      },
+      {
+        "type": "motto",
+        "detail": "Don’t trust the app. Verify the dinner."
+      }
+    ],
+    "valid_until": "2027-12-31T23:59:59Z",
+    "key_id": "AUDITOR-2026-04",
+    "public_key_jwk": {
+      "key_ops": [
+        "verify"
+      ],
+      "ext": true,
+      "alg": "Ed25519",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "CSmyI-EaaToidiamB9_0MMgrqNygEnBSdPESrBXoa6s"
+    }
+  },
+  "signature": "otAQOh3ZYeEZYIA1J4xvsTFRC5KxTOtjMh6NQpcauLrtqXlyknlgWhBs56QIOH4Q0+FBkIr9fco1vjSQfEMkDQ==",
+  "signed_at": "2026-12-04T08:10:50.510Z",
+  "note": "Demo-only Ed25519 signature. Not a real business credential."
+}

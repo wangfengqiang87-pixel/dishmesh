@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "dishmesh_auditor",
+      "front_man": "dishmesh_auditor_assistant",
+      "aliases": [
+        "dishmesh_auditor",
+        "dishmesh_auditor_assistant"
+      ],
+      "url": "dishmesh_auditor"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

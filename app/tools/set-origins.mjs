@@ -30,8 +30,13 @@ if (process.argv[2]) {
     if (!given[p]) { console.error(`origins file is missing port ${p}`); process.exit(1); }
     origins[p] = String(given[p]).replace(/\/$/, '');
   }
+  // 8007 (auditor) is optional: older origins files predate the seventh
+  // origin. When present it is switched like the rest; when absent the
+  // auditor's generated files fall back to localhost:8007 (gen-networks).
+  if (given[8007]) origins[8007] = String(given[8007]).replace(/\/$/, '');
 } else {
   for (const p of PORTS) origins[p] = `http://localhost:${p}`;
+  origins[8007] = 'http://localhost:8007';
 }
 const env = { ...process.env, DISHMESH_ORIGINS: JSON.stringify(origins) };
 
@@ -47,9 +52,11 @@ for (const id of Object.keys(KITCHEN_PORT)) {
   patch(join(root, 'sites', id, 'public', 'site-actions.js'),
     (s) => s.replace(/const DISPATCH_ORIGIN = '[^']*';/, `const DISPATCH_ORIGIN = '${origins[8005]}';`));
 }
-// 2. Consumer tracking page: dispatch origin const + outbound link.
+// 2. Consumer tracking page: dispatch origin const + outbound link, and the
+//    auditor origin const behind the "Verify this dinner" link.
 patch(join(root, 'sites', 'consumer', 'public', 'tracking.html'),
   (s) => s.replace(/const DISPATCH = '[^']*';/, `const DISPATCH = '${origins[8005]}';`)
+          .replace(/const AUDITOR = '[^']*';/, `const AUDITOR = '${origins[8007]}';`)
           .replace(/(href=")https?:\/\/[^"]*(" target="_blank">see the match)/,
                    `$1${origins[8005]}/$2`));
 // 3. Demo data: attestation URLs inside the (to-be-re-signed) AgentFacts.

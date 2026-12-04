@@ -1,19 +1,22 @@
-# Render Blueprint — DishMesh, full 6-service rollout (all Free plan)
+# Render Blueprint — DishMesh, full 7-service rollout (all Free plan)
 # Deploy: Render Dashboard -> New -> Blueprint -> select this repo.
 # Each service is one agentic-web origin; rootDir app/ matches the repo layout
 # (app/sites/<site>/server.mjs, app/shared/, app/tools/).
 #
 # DEPLOY-TIME STEP STILL REQUIRED (before/just after first Blueprint apply):
-#   1. Note the six real https://dishmesh-*.onrender.com origins Render assigns.
+#   1. Note the seven real https://dishmesh-*.onrender.com origins Render assigns.
 #   2. Locally run:  node app/tools/set-origins.mjs origins.json
 #      with {"8001": consumer, "8002": ember-oak, "8003": lemon-lane,
-#            "8004": casa-verde, "8005": dispatch, "8006": luna} —
+#            "8004": casa-verde, "8005": dispatch, "8006": luna,
+#            "8007": auditor} —
 #      this regenerates the spec triplet and re-signs AgentFacts for the real
 #      origins, then commit + push the regenerated public/ files.
 #   3. Set the SAME JSON map as the DISHMESH_ORIGINS env var on every service
 #      (sync: false below = fill it in the dashboard, it is not in the repo).
+#      The auditor reads the others through this map; the original six work
+#      with the six-port map too, but keep all seven in sync.
 #   4. Do NOT add any keep-alive pinger: 750 Free hours/month are pooled per
-#      workspace; six always-awake services would burn ~4,460 h/month and get
+#      workspace; seven always-awake services would burn ~5,200 h/month and get
 #      everything suspended. Spun-down services consume 0 hours.
 # PORT is injected by Render — never set it here.
 services:
@@ -74,6 +77,16 @@ services:
     rootDir: app
     buildCommand: "true"
     startCommand: "node sites/luna-dumpling/server.mjs"
+    envVars:
+      - key: DISHMESH_ORIGINS
+        sync: false
+  - type: web
+    name: dishmesh-auditor
+    runtime: node
+    plan: free
+    rootDir: app
+    buildCommand: "true"
+    startCommand: "node sites/auditor/server.mjs"
     envVars:
       - key: DISHMESH_ORIGINS
         sync: false

@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "dishmesh_auditor"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

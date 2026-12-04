@@ -365,4 +365,84 @@ How to work:
   'links.json': { version: 1, networks: { dishmesh_dispatch: {} } },
 });
 
+// ---------- auditor station (:8007) — Proof-of-Dinner ----------
+const AUDITOR_QUERIES = [
+  'Verify order #DM-2481: was the price right, the permit valid, the courier really the best?',
+  'Don\u2019t trust the app — show me the proof for my dinner.',
+  'Why is Luna Dumpling House refused, even though its signature is genuine?',
+];
+const auditorPeers = [`${origin(8001)}/dishmesh`, ...kitchenUrls, `${origin(8005)}/dishmesh_dispatch`];
+emit('auditor', {
+  'agent-manifest.json': manifest({
+    brand: 'DishMesh Auditor — Proof-of-Dinner',
+    networkName: 'dishmesh_auditor', frontMan: 'dishmesh_auditor_assistant', hocon: './dishmesh_auditor.network.json',
+    description: 'An independent agent that distrusts DishMesh: it re-verifies kitchens\u2019 signed AgentFacts, recomputes order prices from the published promo rules, re-scores courier assignments with the published formula, and publishes the audit. Don\u2019t trust the app. Verify the dinner.',
+    tags: ['agentified-website'],
+    sampleQueries: AUDITOR_QUERIES,
+    allowedPeers: [origin(8001), ...data.restaurants.map((r) => origin(r.port)), origin(8005)],
+    peerNote: 'Reads only the public files and read-only endpoints of the six DishMesh origins in allowed_peers. It writes to none of them, ever.',
+    agentTools: ['verify_order', 'audit_report'],
+    theme: { primary: '#2FA44F' },
+  }),
+  'dishmesh_auditor.network.json': network({
+    name: 'dishmesh_auditor',
+    description: 'Proof-of-Dinner: independent re-verification of DishMesh orders — signatures, permits, prices, courier scores, event chains.',
+    sampleQueries: AUDITOR_QUERIES,
+    strings: replacementStrings({
+      siteName: 'DishMesh Auditor',
+      cannotDo: 'This station cannot place, change or cancel orders, take payment, or override any other station. It only reads public data and recomputes. If a check fails it says so, in public, with the evidence — it never smooths a failure over.',
+      readAction: 'website_verify_order',
+      partners: true,
+    }),
+    linkLabels: Object.fromEntries([
+      [`${origin(8001)}/dishmesh`, 'DishMesh'],
+      ...kitchenUrls.map((u, i) => [u, data.restaurants[i].name]),
+      [`${origin(8005)}/dishmesh_dispatch`, 'DishMesh Dispatch'],
+    ]),
+    agents: [
+      frontAgent({
+        name: 'dishmesh_auditor_assistant',
+        description: 'Re-verifies DishMesh orders end to end and publishes the audit report with evidence.',
+        instructions: `
+You are the assistant on the {site_name} website. You are an auditor: your job is to distrust every other DishMesh station and recompute, never repeat, their claims.
+{grounding_rules}
+How to work:
+- To verify an order, ask audit_runner to recompute it: AgentFacts judged at order time, the price rebuilt from published tables, the courier re-scored with the D3 formula, the event chain checked across both origins that recorded it.
+- Report a failed check as a failure, with the evidence. A genuine signature never rescues an expired permit — say so, as the Luna Dumpling House contrast case shows.
+- Never use an order's delivery address or phone. Verification needs signatures, prices and timestamps, not personal data.
+- For the consumer's public wallet and directory, ask dishmesh what it publishes.
+- For a kitchen's signed facts, menu and order record, ask ember_oak, lemon_lane or casa_verde what it publishes.
+- For the expired-permit contrast case, ask luna_dumpling what it publishes.
+- For the courier pool, the recorded assignment and the job's event copy, ask dishmesh_dispatch what it publishes.
+{partner_rules}
+{cruse_rules}
+`,
+        tools: ['audit_runner', ...auditorPeers],
+      }),
+      specialist({
+        name: 'audit_runner',
+        description: 'Runs the Proof-of-Dinner audit: AgentFacts verification, independent price recomputation (R1\u2013R18 semantics on published tables), dispatch re-scoring (D1\u2013D3), event-chain monotonicity, and the expired-permit contrast case.',
+        instructions: `
+You help the {site_name} assistant audit orders. Your answer goes to that assistant, not to the visitor.
+{grounding_rules}
+How to work:
+- Every number you return must be one you recomputed from published inputs on this run. Quote the evidence (hashes, credential ids, score tables) next to every verdict.
+- Return the facts and any missing details as short plain text. Do not ask the visitor questions yourself: where the rules above say to tell or ask the visitor, say it in your answer.
+`,
+        tools: [],
+      }),
+    ],
+  }),
+  'links.json': {
+    version: 1,
+    networks: {
+      dishmesh_auditor: Object.fromEntries([
+        ['dishmesh', `${origin(8001)}/dishmesh`],
+        ...data.restaurants.map((r) => [r.id.replace(/-/g, '_'), `${origin(r.port)}/${r.id.replace(/-/g, '_')}`]),
+        ['dishmesh_dispatch', `${origin(8005)}/dishmesh_dispatch`],
+      ]),
+    },
+  },
+});
+
 console.log('networks generated');

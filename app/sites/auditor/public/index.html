@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DishMesh Auditor — Proof-of-Dinner</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aud-wrap">
+  <header class="aud-hero">
+    <div class="aud-kicker">DISHMESH AUDITOR · AN INDEPENDENT AGENT</div>
+    <h1>Don&rsquo;t trust the app.<br>Verify the dinner.</h1>
+    <p class="aud-lede">This station trusts nothing DishMesh says. It holds no orders, writes to no
+    origin, and takes no total on faith: it re-reads the kitchens&rsquo; signed AgentFacts,
+    recomputes the price from the published promo rules, re-scores the courier pool with the
+    published formula, and checks that two independent origins tell the same event story.
+    Every check below was recomputed live, on this page load, from public data.</p>
+    <div class="aud-meta" id="meta">Auditing&hellip; the kitchens may be waking up (free-tier hosting) — a cold audit can take a minute.</div>
+  </header>
+
+  <main id="report"><div class="aud-loading">Running the audit&hellip;</div></main>
+
+  <section class="aud-card">
+    <h3>How to check the checker</h3>
+    <p class="aud-small">Everything the auditor used is public: each kitchen&rsquo;s
+    <code>agentfacts.json</code>, its public menu endpoint, the consumer&rsquo;s public wallet,
+    and the dispatch station&rsquo;s public rider pool. The raw report is JSON at
+    <code>/api/audit/DM-2481</code>. The auditor&rsquo;s own signed AgentFacts are at
+    <code>/agentfacts.json</code> — it submits to the same rules it enforces, and the last
+    check in every report verifies them. The auditor never uses an order&rsquo;s delivery
+    address or phone: verifying a dinner needs signatures, prices and timestamps, not
+    personal data.</p>
+  </section>
+
+  <footer class="aud-foot">DishMesh Auditor · Proof-of-Dinner · read-only by construction — if this station is down, the other six do not notice.</footer>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const orderId = params.get('order') || 'DM-2481';
+document.title = `Audit ${orderId} — DishMesh Auditor`;
+const fmt = (c) => `$${(c / 100).toFixed(2)}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+async function run() {
+  const meta = document.getElementById('meta');
+  const main = document.getElementById('report');
+  try {
+    const res = await fetch(`/api/audit/${encodeURIComponent(orderId)}`).then((r) => r.json());
+    const rep = res.report;
+    if (!rep) { main.innerHTML = `<div class="aud-card aud-failcard">Audit failed: ${esc(res.error || 'unknown error')}</div>`; return; }
+    if (rep.state === 'ORDER_NOT_FOUND') {
+      meta.textContent = `Order ${rep.order_id} · audited ${new Date(rep.audited_at).toLocaleString()}`;
+      main.innerHTML = `<div class="aud-card aud-failcard"><h3>Order not found — yet</h3><p>${esc(rep.detail)}</p></div>`;
+      return;
+    }
+    meta.innerHTML = `Order <b>${esc(rep.order_id)}</b> · ${esc(rep.restaurant.name)} · placed ${esc(rep.placed_at)} · status ${esc(rep.order_status)} · audited ${new Date(rep.audited_at).toLocaleString()} · verdict: <b class="${rep.ok ? 'aud-pass' : 'aud-fail'}">${rep.ok ? 'ALL CHECKS PASS' : 'SOME CHECKS FAILED'}</b>`;
+    const rows = rep.recompute.lines.map((l) =>
+      `<div class="aud-line"><span>${esc(l.label)}${l.rule ? ` <em>${esc(l.rule)}</em>` : ''}</span><b class="${l.cents < 0 ? 'aud-save' : ''}">${l.cents < 0 ? '−' : ''}${fmt(Math.abs(l.cents))}</b></div>`).join('');
+    main.innerHTML = `
+      <section class="aud-card">
+        <h3>The receipt, recomputed — not copied</h3>
+        ${rows}
+        <div class="aud-line aud-total"><span>Total payable</span><b>${fmt(rep.recompute.payable_cents)}</b></div>
+        <p class="aud-small">Recomputed by the auditor from the published menu, tier table and coupon tables.
+        The order claims ${fmt(rep.recompute.claimed_payable_cents)} and ${fmt(rep.recompute.claimed_saved_cents)} saved —
+        ${rep.recompute.payable_cents === rep.recompute.claimed_payable_cents ? 'the recompute agrees to the cent.' : 'THE RECOMPUTE DISAGREES. See the checks below.'}</p>
+      </section>
+      ${rep.checks.map((c) => `
+      <section class="aud-card">
+        <div class="aud-checkhead"><span class="aud-badge ${c.ok ? 'aud-badge-pass' : 'aud-badge-fail'}">${c.ok ? 'PASS' : 'FAIL'}</span><h3>${esc(c.title)}</h3></div>
+        <p>${esc(c.detail)}</p>
+        ${c.evidence?.length ? `<pre class="aud-evidence">${c.evidence.map(esc).join('\n')}</pre>` : ''}
+      </section>`).join('')}`;
+  } catch (e) {
+    main.innerHTML = `<div class="aud-card aud-failcard">Could not reach the auditor's own API: ${esc(e.message)}</div>`;
+  }
+}
+run();
+</script>
+</body>
+</html>

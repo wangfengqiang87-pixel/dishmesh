@@ -2,13 +2,18 @@
 
 Open Agentic Web Challenge entry. Consumer agent site + 3 restaurant agent sites
 + merchant mobile order screens + rider dispatch station, all deterministic,
-zero-key demo path (no LLM key needed to run the demo flow).
+zero-key demo path (no LLM key needed to run the demo flow). Seventh origin:
+the Auditor — **Proof-of-Dinner** ("Don't trust the app. Verify the dinner."),
+an independent agent that re-verifies every order in public (signatures,
+permit validity at order time, price recomputed from the published rules,
+courier assignment re-scored) and writes to none of the others.
 
 ## Run
 
 ```sh
-node run-all.mjs            # boots 6 origins: 8001 consumer, 8002 Ember & Oak,
-                            # 8003 Lemon Lane, 8004 Casa Verde, 8005 dispatch, 8006 Luna
+node run-all.mjs            # boots 7 origins: 8001 consumer, 8002 Ember & Oak,
+                            # 8003 Lemon Lane, 8004 Casa Verde, 8005 dispatch, 8006 Luna,
+                            # 8007 auditor (report at http://localhost:8007)
 ```
 
 Open http://localhost:8001 — Discover lists the 3 verified kitchens (Luna is
@@ -58,7 +63,8 @@ node /tmp/agentic-web-official/skills/agentify-website/scripts/build_network.mjs
 
 Before hosting, replace the `localhost:800x` partner URLs with the real
 `https://<host>/<network>` URLs: run `node tools/set-origins.mjs origins.json`
-(a `{"8001": "https://…", …}` map for all six ports) — it patches the static
+(a `{"8001": "https://…", …}` map for all six ports, plus `"8007"` for the
+auditor when present) — it patches the static
 files, regenerates the triplet, and re-signs AgentFacts; then restart the
 servers with the same map in `DISHMESH_ORIGINS`, and run the full check
 against the live URLs with `DISHMESH_ORIGINS='…' node tests/selfcheck.mjs`.
