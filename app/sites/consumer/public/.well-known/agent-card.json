@@ -1,0 +1,88 @@
+{
+  "protocolVersion": "0.3.0",
+  "name": "DishMesh",
+  "description": "A consumer agent for the open agentic web that discovers restaurant agents, verifies their signed AgentFacts and food permits, compares quotes computed by published rules, orders, and is independently re-audited by a Proof-of-Dinner auditor agent.",
+  "url": "https://dishmesh-consumer.onrender.com",
+  "preferredTransport": "HTTP+JSON",
+  "documentationUrl": "https://github.com/wangfengqiang87-pixel/dishmesh",
+  "provider": {
+    "organization": "DishMesh",
+    "url": "https://dishmesh-consumer.onrender.com"
+  },
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": [
+    "text/plain",
+    "text/html"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "text/html",
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "discover-and-verify-kitchens",
+      "name": "Discover and verify kitchens",
+      "description": "Finds the kitchens on Maple Row and verifies each one's signed AgentFacts before trusting anything it says: the Ed25519 signature against the published key, the business licence, the food-service permit and the facts' expiry. A kitchen that fails any check (for example an expired permit) is hidden from discovery — no quote, no order, no silent fallback.",
+      "tags": [
+        "discovery",
+        "verification",
+        "agentfacts",
+        "food-permit",
+        "trust"
+      ],
+      "examples": [
+        "Which kitchens near me have a food-service permit that is still valid?"
+      ]
+    },
+    {
+      "id": "compare-quotes",
+      "name": "Compare real quotes",
+      "description": "Asks every verified kitchen for a real quote for the same basket, with each price computed by that kitchen's own published promotion rules (R1-R18: spend-and-save tiers, coupons, delivery relief and their combination logic), and shows the receipts side by side — every receipt line carries its rule ID and every rejected coupon its reason code.",
+      "tags": [
+        "quotes",
+        "price-comparison",
+        "promotions",
+        "transparency"
+      ],
+      "examples": [
+        "What is the cheapest dinner for two on Maple Row tonight?",
+        "Quote the Margherita, linguine and brownie at Ember & Oak and show every rule behind the price."
+      ]
+    },
+    {
+      "id": "order-dinner",
+      "name": "Order dinner",
+      "description": "Places the order with the one kitchen the user picks. The delivery address and phone are released only after the user confirms the order, and only to that one kitchen — kitchens that were merely quoted never see them. If the kitchen declines, the runner-up is re-quoted honestly, never silently substituted.",
+      "tags": [
+        "ordering",
+        "checkout",
+        "food-delivery",
+        "privacy"
+      ],
+      "examples": [
+        "Order it, but only if the kitchen accepts within five minutes."
+      ]
+    },
+    {
+      "id": "track-order",
+      "name": "Track an order",
+      "description": "Follows an order's public event chain (placed, accepted, ready, courier assigned, picked up, delivered) with the courier's published dispatch score, and links to the independent Proof-of-Dinner auditor, which re-verifies the order's signature, permit, price and courier assignment in public.",
+      "tags": [
+        "tracking",
+        "dispatch",
+        "audit",
+        "proof-of-dinner"
+      ],
+      "examples": [
+        "Where is my order #DM-2481 right now?"
+      ]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": false
+}
